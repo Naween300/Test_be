@@ -27,11 +27,19 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
 
   const isAuthenticated = !!user;
 
-  // Check for existing session on mount
+  // Handle hydration
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Check for existing session on mount - only run on client
+  useEffect(() => {
+    if (!mounted) return;
+    
     const checkAuth = async () => {
       try {
         const token = apiClient.getAuthToken();
@@ -49,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     checkAuth();
-  }, []);
+  }, [mounted]);
 
   const login = async (email: string, password: string): Promise<AuthResponse> => {
     try {

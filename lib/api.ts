@@ -49,10 +49,17 @@ export interface ApiError {
 
 class ApiClient {
   getAuthToken(): string | null {
-    // For now, we'll get the token from localStorage
-    // This will be replaced with Clerk's getToken once Clerk is set up
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('auth_token');
+      // Try localStorage first, then cookies as fallback
+      const tokenFromStorage = localStorage.getItem('auth_token');
+      if (tokenFromStorage) return tokenFromStorage;
+      
+      // Check cookies as fallback
+      const cookies = document.cookie.split(';');
+      const authCookie = cookies.find(cookie => cookie.trim().startsWith('auth_token='));
+      if (authCookie) {
+        return authCookie.split('=')[1];
+      }
     }
     return null;
   }
@@ -60,9 +67,18 @@ class ApiClient {
   setAuthToken(token: string | null) {
     if (typeof window !== 'undefined') {
       if (token) {
+        // Store in both localStorage and cookies
         localStorage.setItem('auth_token', token);
+        // Set cookie with 7 days expiry and secure options
+        const expires = new Date();
+        expires.setDate(expires.getDate() + 7);
+        document.cookie = `auth_token=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax${
+          window.location.protocol === 'https:' ? '; Secure' : ''
+        }`;
       } else {
+        // Clear both localStorage and cookies
         localStorage.removeItem('auth_token');
+        document.cookie = 'auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
       }
     }
   }
@@ -120,7 +136,7 @@ class ApiClient {
       } else if (response.status === 404) {
         throw new Error('Endpoint not found. Please check your configuration.');
       } else if (response.status >= 500) {
-        throw new Error('Server error. Please try again later.');
+        throw new Error(`Server error (${response.status}). Please check if your backend is running on localhost:8000 and try again.`);
       }
 
       throw new Error(errorMessage);

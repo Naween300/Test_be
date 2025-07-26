@@ -13,29 +13,82 @@ export default function DashboardPage() {
   const { user, isLoading } = useAuth();
   const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
   const [apiInfo, setApiInfo] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
+  const [backendHealth, setBackendHealth] = useState<'unknown' | 'healthy' | 'unhealthy'>('unknown');
 
-  // Test API connection on component mount
+  // Handle hydration
   useEffect(() => {
-    const testConnection = async () => {
+    setMounted(true);
+  }, []);
+
+  // Comprehensive backend and API testing
+  useEffect(() => {
+    if (!mounted) return;
+    
+    const runDiagnostics = async () => {
+      console.log('Running comprehensive backend diagnostics...');
+      
+      // 1. Test backend health first
       try {
-        const token = apiClient.getAuthToken();
-        if (token && user) {
-          const userInfo = await apiClient.getCurrentUser();
-          setApiInfo(userInfo);
-          setConnectionStatus('connected');
+        console.log('Step 1: Checking backend health...');
+        const healthResponse = await fetch('http://localhost:8000/health', {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (healthResponse.ok) {
+          setBackendHealth('healthy');
+          console.log('✓ Backend health check passed');
         } else {
+          setBackendHealth('unhealthy');
           setConnectionStatus('disconnected');
+          console.log('✗ Backend health check failed with status:', healthResponse.status);
+          return; // Don't proceed if backend is unhealthy
         }
       } catch (error) {
-        console.error('Connection test failed:', error);
+        setBackendHealth('unhealthy');
         setConnectionStatus('disconnected');
+        console.error('✗ Backend health check failed:', error);
+        return; // Don't proceed if backend is unreachable
+      }
+
+      // 2. Test API connection if backend is healthy and user is loaded
+      if (!isLoading) {
+        try {
+          const token = apiClient.getAuthToken();
+          console.log('Step 2: Testing API connection with token:', token ? 'Present' : 'Missing');
+          
+          if (token && user) {
+            console.log('Step 3: Making authenticated API call...');
+            const userInfo = await apiClient.getCurrentUser();
+            setApiInfo(userInfo);
+            setConnectionStatus('connected');
+            console.log('✓ Full API integration test successful:', userInfo);
+          } else {
+            console.log('⚠ No token or user available for API test');
+            setConnectionStatus('disconnected');
+          }
+        } catch (error) {
+          console.error('✗ API connection test failed:', error);
+          setConnectionStatus('disconnected');
+          
+          // Provide specific error guidance
+          if (error instanceof Error) {
+            if (error.message.includes('Server error')) {
+              console.log('Backend server error - check backend logs for details');
+            } else if (error.message.includes('Invalid credentials')) {
+              console.log('Token is invalid - clearing stored token');
+              apiClient.setAuthToken(null);
+            } else if (error.message.includes('fetch')) {
+              console.log('Network error - backend may not be accessible');
+            }
+          }
+        }
       }
     };
 
-    if (!isLoading) {
-      testConnection();
-    }
-  }, [user, isLoading]);
+    runDiagnostics();
+  }, [mounted, isLoading, user]);
 
   if (isLoading) {
     return (
@@ -78,19 +131,25 @@ export default function DashboardPage() {
             <div className="flex items-center space-x-3">
               {/* Backend Connection Status */}
               <div className="flex items-center space-x-2">
-                {connectionStatus === 'checking' && (
+                {!mounted && (
+                  <Badge variant="secondary" className="flex items-center space-x-1">
+                    <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                    <span>Loading...</span>
+                  </Badge>
+                )}
+                {mounted && connectionStatus === 'checking' && (
                   <Badge variant="secondary" className="flex items-center space-x-1">
                     <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
                     <span>Checking...</span>
                   </Badge>
                 )}
-                {connectionStatus === 'connected' && (
+                {mounted && connectionStatus === 'connected' && (
                   <Badge variant="outline" className="flex items-center space-x-1 border-green-500 text-green-700">
                     <Wifi className="w-3 h-3" />
                     <span>Backend Connected</span>
                   </Badge>
                 )}
-                {connectionStatus === 'disconnected' && (
+                {mounted && connectionStatus === 'disconnected' && (
                   <Badge variant="destructive" className="flex items-center space-x-1">
                     <WifiOff className="w-3 h-3" />
                     <span>Backend Offline</span>
@@ -131,38 +190,60 @@ export default function DashboardPage() {
               <div className="space-y-2">
                 <div className="flex items-center">
                   <div className={`w-2 h-2 rounded-full mr-3 ${
+                    !mounted ? 'bg-gray-300' :
+                    backendHealth === 'healthy' ? 'bg-green-500' :
+                    backendHealth === 'unhealthy' ? 'bg-red-500' :
+                    'bg-yellow-500 animate-pulse'
+                  }`}></div>
+                  <span className="text-sm">
+                    Backend Server {!mounted ? 'Loading...' :
+                    backendHealth === 'healthy' ? 'Running' :
+                    backendHealth === 'unhealthy' ? 'Offline' : 'Checking...'}
+                  </span>
+                </div>
+                <div className="flex items-center">
+                  <div className={`w-2 h-2 rounded-full mr-3 ${
+                    !mounted ? 'bg-gray-300' :
                     connectionStatus === 'connected' ? 'bg-green-500' :
                     connectionStatus === 'checking' ? 'bg-yellow-500 animate-pulse' :
                     'bg-red-500'
                   }`}></div>
                   <span className="text-sm">
-                    Backend API {connectionStatus === 'connected' ? 'Connected' : 
+                    API Connection {!mounted ? 'Loading...' :
+                    connectionStatus === 'connected' ? 'Connected' : 
                     connectionStatus === 'checking' ? 'Connecting...' : 'Disconnected'}
                   </span>
                 </div>
                 <div className="flex items-center">
                   <div className={`w-2 h-2 rounded-full mr-3 ${
+                    !mounted ? 'bg-gray-300' :
                     apiClient.getAuthToken() ? 'bg-green-500' : 'bg-red-500'
                   }`}></div>
-                  <span className="text-sm">JWT Authentication {apiClient.getAuthToken() ? 'Active' : 'Inactive'}</span>
+                  <span className="text-sm">JWT Authentication {!mounted ? 'Loading...' : apiClient.getAuthToken() ? 'Active' : 'Inactive'}</span>
                 </div>
                 <div className="flex items-center">
                   <div className={`w-2 h-2 rounded-full mr-3 ${
+                    !mounted ? 'bg-gray-300' :
                     apiInfo ? 'bg-green-500' : 'bg-yellow-500'
                   }`}></div>
-                  <span className="text-sm">User Data {apiInfo ? 'Synchronized' : 'Pending'}</span>
+                  <span className="text-sm">User Data {!mounted ? 'Loading...' : apiInfo ? 'Synchronized' : 'Pending'}</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-3">
                   API Base: http://localhost:8000/api/v1
                 </p>
-                {connectionStatus === 'connected' && apiInfo && (
-                  <p className="text-xs text-green-600 mt-2">
-                    ✓ Successfully connected to backend
+                {mounted && backendHealth === 'unhealthy' && (
+                  <p className="text-xs text-red-600 mt-2">
+                    ⚠️ Backend server is not running on localhost:8000
                   </p>
                 )}
-                {connectionStatus === 'disconnected' && (
-                  <p className="text-xs text-red-600 mt-2">
-                    ✗ Unable to connect to backend
+                {mounted && backendHealth === 'healthy' && connectionStatus === 'disconnected' && (
+                  <p className="text-xs text-yellow-600 mt-2">
+                    ⚠️ Backend is running but authentication failed
+                  </p>
+                )}
+                {mounted && connectionStatus === 'connected' && apiInfo && (
+                  <p className="text-xs text-green-600 mt-2">
+                    ✓ Successfully connected to backend
                   </p>
                 )}
               </div>
@@ -287,9 +368,10 @@ export default function DashboardPage() {
               <div>
                 <h4 className="font-semibold mb-2">Authentication</h4>
                 <div className="space-y-1 font-mono">
-                  <p>Token: {apiClient.getAuthToken() ? '✓ Present' : '✗ Missing'}</p>
+                  <p>Token: {mounted && apiClient.getAuthToken() ? '✓ Present' : '✗ Missing'}</p>
                   <p>User ID: {user?.user_id || 'N/A'}</p>
                   <p>Connection: {connectionStatus}</p>
+                  <p>Backend Health: {backendHealth}</p>
                 </div>
               </div>
               <div>
@@ -297,11 +379,14 @@ export default function DashboardPage() {
                 <div className="space-y-1 font-mono">
                   <p>Backend URL: http://localhost:8000/api/v1</p>
                   <p>API Info: {apiInfo ? '✓ Loaded' : '✗ Not loaded'}</p>
-                  <p>Timestamp: {new Date().toLocaleTimeString()}</p>
+                  {mounted && <p>Timestamp: {new Date().toLocaleTimeString()}</p>}
+                  {mounted && backendHealth === 'unhealthy' && (
+                    <p className="text-red-600">⚠️ Start your backend server</p>
+                  )}
                 </div>
               </div>
             </div>
-            {apiInfo && (
+            {mounted && apiInfo && (
               <details className="mt-4">
                 <summary className="cursor-pointer text-sm font-medium">Raw API Data</summary>
                 <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-auto">

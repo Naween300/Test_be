@@ -28,14 +28,14 @@ export default function LoginPage() {
     setError('');
 
     try {
+      console.log('Attempting login...');
       const response = await login(email, password);
+      console.log('Login response:', response);
       
-      // Check if user needs onboarding
-      if (response.requires_onboarding) {
-        router.push('/onboarding');
-      } else {
-        router.push('/dashboard');
-      }
+      // Always redirect to dashboard after successful login
+      console.log('Redirecting to dashboard...');
+      router.push('/dashboard');
+      
     } catch (err: any) {
       console.error('Login error:', err);
       
