@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Sparkles, Mail, Lock, Eye, EyeOff, User, Building2 } from 'lucide-react';
 import Link from 'next/link';
 import { config } from '@/lib/config';
+import { useAuth } from '@/lib/auth';
 
 // Mock companies for demo
 const mockCompanies = [
@@ -29,23 +31,50 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const { register } = useAuth();
+  const router = useRouter();
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     
     if (password !== confirmPassword) {
-      alert('Passwords do not match');
+      setError('Passwords do not match');
+      return;
+    }
+
+    if (!firstName || !lastName || !email || !password) {
+      setError('Please fill in all required fields');
       return;
     }
 
     setIsLoading(true);
     
-    // Simulate registration
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    setIsLoading(false);
+    try {
+      const response = await register({
+        email,
+        password,
+        first_name: firstName,
+        last_name: lastName,
+        company_id: selectedCompany || undefined,
+      });
+
+      // Check if user needs onboarding
+      if (response.requires_onboarding) {
+        router.push('/onboarding');
+      } else {
+        router.push('/dashboard');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const isValid = firstName && lastName && email && password && confirmPassword && selectedCompany && password === confirmPassword;
+  const isValid = firstName && lastName && email && password && confirmPassword && password === confirmPassword;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -68,6 +97,12 @@ export default function RegisterPage() {
           </CardHeader>
 
           <CardContent className="space-y-6">
+            {error && (
+              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+                {error}
+              </div>
+            )}
+
             <form onSubmit={handleRegister} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -132,7 +167,7 @@ export default function RegisterPage() {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Don't see your company? Contact admin to set up company onboarding.
+                  Don&apos;t see your company? Contact admin to set up company onboarding.
                 </p>
               </div>
 

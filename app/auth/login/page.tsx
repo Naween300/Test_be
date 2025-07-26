@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -9,20 +10,48 @@ import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Sparkles, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { config } from '@/lib/config';
+import { useAuth } from '@/lib/auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const { login } = useAuth();
+  const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // Simulate login
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsLoading(false);
+    setError('');
+
+    try {
+      const response = await login(email, password);
+      
+      // Check if user needs onboarding
+      if (response.requires_onboarding) {
+        router.push('/onboarding');
+      } else {
+        router.push('/dashboard');
+      }
+    } catch (err: any) {
+      console.error('Login error:', err);
+      
+      // Handle different error types
+      if (err.message.includes('fetch')) {
+        setError('Unable to connect to server. Please check your connection.');
+      } else if (err.message.includes('401') || err.message.includes('Invalid')) {
+        setError('Invalid email or password. Please try again.');
+      } else if (err.message.includes('403')) {
+        setError('Access denied. Please contact support.');
+      } else {
+        setError(err.message || 'Login failed. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -46,6 +75,12 @@ export default function LoginPage() {
           </CardHeader>
 
           <CardContent className="space-y-6">
+            {error && (
+              <div className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
+                {error}
+              </div>
+            )}
+
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <Label htmlFor="email">Email</Label>
@@ -115,7 +150,7 @@ export default function LoginPage() {
 
             <div className="text-center">
               <p className="text-muted-foreground text-sm mb-4">
-                Don't have an account?
+                Don&apos;t have an account?
               </p>
               <div className="space-y-2">
                 <Link href="/auth/register">
