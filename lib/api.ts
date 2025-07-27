@@ -47,6 +47,102 @@ export interface ApiError {
   status_code: number;
 }
 
+// Onboarding interfaces
+export interface OnboardingStep1 {
+  businessType: 'products' | 'services' | 'both';
+  industry: string;
+  businessName: string;
+  locationType: 'physical' | 'online' | 'both';
+  location?: string;
+}
+
+export interface OnboardingStep2 {
+  selectedProductTypes?: string[];
+  selectedProductChannels?: string[];
+  productFrequency?: string;
+  productPriceRange?: string;
+  selectedServiceTypes?: string[];
+  selectedServiceDelivery?: string[];
+  serviceEngagementType?: string;
+  servicePriceRange?: string;
+  primaryFocus?: number[];
+  connectionType?: string;
+}
+
+export interface OnboardingStep3 {
+  customerType: 'consumers' | 'businesses' | 'both';
+  selectedIdealCustomers: string[];
+  customerChallenge: string;
+  competitors: Array<{
+    platform?: string;
+    url: string;
+    description: string;
+  }>;
+  selectedContentTopics: string[];
+}
+
+export interface OnboardingStep4 {
+  goalRankings: Array<{
+    value: string;
+    label: string;
+    emoji: string;
+  }>;
+  mainGoal: string;
+  selectedPersonality: string[];
+  selectedDifferentiators: string[];
+}
+
+export interface OnboardingStep5 {
+  primaryColor: string;
+  secondaryColor: string;
+  website: string;
+  phone: string;
+  socialHandles: string;
+  socialActivity: {
+    facebook: number;
+    instagram: number;
+    linkedin: number;
+    twitter?: number;
+  };
+}
+
+export interface OnboardingStep6 {
+  teamSize: 'solo' | 'small' | 'medium' | 'large';
+  businessAge: 'new' | 'early' | 'established' | 'mature';
+  projectTimeline: string;
+  budget: number;
+  resultsTimeline: 'quick' | 'steady' | 'longterm';
+}
+
+export interface OnboardingData {
+  step1: OnboardingStep1;
+  step2: OnboardingStep2;
+  step3: OnboardingStep3;
+  step4: OnboardingStep4;
+  step5: OnboardingStep5;
+  step6: OnboardingStep6;
+}
+
+export interface OnboardingProgress {
+  isComplete: boolean;
+  completedSteps: string[];
+  currentStep: string;
+  totalSteps: number;
+  progressPercentage: number;
+  stepData?: Record<string, any>;
+}
+
+export interface OnboardingOptions {
+  industries: Array<{ value: string; label: string; emoji: string }>;
+  businessTypes: Array<{ value: string; label: string; description: string }>;
+  productTypes: Array<{ value: string; label: string; emoji: string }>;
+  serviceTypes: Array<{ value: string; label: string; emoji: string }>;
+  customerTypes: Array<{ value: string; label: string; emoji: string }>;
+  contentTopics: Array<{ value: string; label: string; emoji: string }>;
+  personalities: Array<{ value: string; label: string; emoji: string }>;
+  differentiators: Array<{ value: string; label: string; emoji: string }>;
+}
+
 class ApiClient {
   getAuthToken(): string | null {
     if (typeof window !== 'undefined') {
@@ -302,6 +398,42 @@ class ApiClient {
     return this.request(`/companies/${companyId}`, {
       method: 'PUT',
       body: JSON.stringify(data),
+    });
+  }
+
+  // Onboarding methods
+  async getOnboardingProgress(companyId: string): Promise<any> {
+    return this.request(`/companies/${companyId}/onboarding/progress`);
+  }
+
+  async updateOnboardingStep(companyId: string, step: string, data: any): Promise<any> {
+    return this.request(`/companies/${companyId}/onboarding/${step}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async completeOnboarding(companyId: string): Promise<any> {
+    return this.request(`/companies/${companyId}/onboarding/complete`, {
+      method: 'POST',
+    });
+  }
+
+  async getOnboardingOptions(): Promise<any> {
+    return this.request('/onboarding/options');
+  }
+
+  async validateOnboardingStep(step: string, data: any): Promise<any> {
+    return this.request('/onboarding/validate', {
+      method: 'POST',
+      body: JSON.stringify({ step, data }),
+    });
+  }
+
+  async submitCompleteOnboarding(onboardingData: any): Promise<any> {
+    return this.request('/companies/onboarding', {
+      method: 'POST',
+      body: JSON.stringify(onboardingData),
     });
   }
 

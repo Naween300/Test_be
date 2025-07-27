@@ -93,9 +93,10 @@ interface OfferingDetailsProps {
   onPrevious: () => void;
   data?: any;
   businessType?: string;
+  loading?: boolean;
 }
 
-export default function OfferingDetails({ onNext, onPrevious, data, businessType }: OfferingDetailsProps) {
+export default function OfferingDetails({ onNext, onPrevious, data, businessType, loading = false }: OfferingDetailsProps) {
   const [selectedProductTypes, setSelectedProductTypes] = useState(data?.selectedProductTypes || []);
   const [selectedProductChannels, setSelectedProductChannels] = useState(data?.selectedProductChannels || []);
   const [productFrequency, setProductFrequency] = useState(data?.productFrequency || '');
@@ -460,17 +461,18 @@ export default function OfferingDetails({ onNext, onPrevious, data, businessType
           variant="outline"
           size="lg"
           className="min-w-32"
+          disabled={loading}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
         <Button
           onClick={handleNext}
-          disabled={!isValid()}
+          disabled={!isValid() || loading}
           size="lg"
           className="min-w-32"
         >
-          Continue
+          {loading ? 'Saving...' : 'Continue'}
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>

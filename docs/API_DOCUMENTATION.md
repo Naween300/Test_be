@@ -517,6 +517,232 @@ Switch to a different company context.
 }
 ```
 
+### 3. Onboarding Progress & Management
+
+#### GET /companies/:id/onboarding/progress
+Get onboarding completion status and current step.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "isComplete": false,
+    "completedSteps": ["step1", "step2", "step3"],
+    "currentStep": "step4",
+    "totalSteps": 6,
+    "progressPercentage": 50,
+    "stepData": {
+      "step1": {
+        "businessType": "both",
+        "industry": "tech",
+        "businessName": "TechCorp Solutions",
+        "locationType": "online",
+        "location": null
+      },
+      "step2": { /* step2 data */ },
+      "step3": { /* step3 data */ }
+    }
+  }
+}
+```
+
+#### PUT /companies/:id/onboarding/:step
+Update specific onboarding step data.
+
+**URL Parameters:**
+- `step`: "step1" | "step2" | "step3" | "step4" | "step5" | "step6"
+
+**Request Body (varies by step):**
+```json
+{
+  // Step 1 example
+  "businessType": "both",
+  "industry": "tech", 
+  "businessName": "TechCorp Solutions",
+  "locationType": "online",
+  "location": null
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "company": {
+      "id": "company_uuid",
+      "onboardingData": {
+        "businessClassification": { /* updated step1 data */ },
+        "offeringDetails": { /* existing step2 data */ },
+        "marketIntelligence": { /* existing step3 data */ }
+      },
+      "updatedAt": "2025-01-20T10:00:00Z"
+    },
+    "progress": {
+      "completedSteps": ["step1", "step2", "step3"],
+      "currentStep": "step4",
+      "progressPercentage": 50
+    }
+  }
+}
+```
+
+#### POST /companies/:id/onboarding/complete
+Mark onboarding as complete and generate AI strategy.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "company": {
+      "id": "company_uuid",
+      "isOnboardingComplete": true,
+      "updatedAt": "2025-01-20T10:00:00Z"
+    },
+    "aiStrategy": {
+      "contentPersona": "professional, innovative, trustworthy",
+      "targetAudience": "business owners, startups, professionals",
+      "contentTopics": ["tips", "trends", "growth", "problems", "news"],
+      "postingFrequency": "daily",
+      "optimalTimes": ["09:00", "13:00", "17:00"]
+    },
+    "redirectUrl": "/company/profile"
+  }
+}
+```
+
+#### GET /onboarding/options
+Get all available options for onboarding dropdowns and selections.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "industries": [
+      { "value": "restaurant", "label": "Restaurant/Food", "emoji": "🍽" },
+      { "value": "retail", "label": "Retail/Store", "emoji": "🛍" },
+      { "value": "healthcare", "label": "Healthcare", "emoji": "🏥" },
+      { "value": "tech", "label": "Tech/Software", "emoji": "💻" },
+      { "value": "professional", "label": "Professional Services", "emoji": "💼" },
+      { "value": "creative", "label": "Creative/Design", "emoji": "🎨" },
+      { "value": "construction", "label": "Construction/Home", "emoji": "🏗" },
+      { "value": "finance", "label": "Finance/Insurance", "emoji": "💰" },
+      { "value": "education", "label": "Education", "emoji": "📚" },
+      { "value": "automotive", "label": "Automotive", "emoji": "🚗" },
+      { "value": "manufacturing", "label": "Manufacturing", "emoji": "🏭" },
+      { "value": "nonprofit", "label": "Non-profit", "emoji": "❤" },
+      { "value": "travel", "label": "Travel/Tourism", "emoji": "✈" },
+      { "value": "beauty", "label": "Beauty/Fashion", "emoji": "💄" },
+      { "value": "entertainment", "label": "Entertainment", "emoji": "🎬" }
+    ],
+    "businessTypes": [
+      { "value": "products", "label": "Products", "description": "Physical/digital items customers buy" },
+      { "value": "services", "label": "Services", "description": "Work you do for customers" },
+      { "value": "both", "label": "Both", "description": "Products and services combined" }
+    ],
+    "productTypes": [
+      { "value": "physical", "label": "Physical goods", "emoji": "📦" },
+      { "value": "digital", "label": "Digital products", "emoji": "💻" },
+      { "value": "software", "label": "Software/Apps", "emoji": "📱" },
+      { "value": "educational", "label": "Educational materials", "emoji": "📚" },
+      { "value": "creative", "label": "Creative assets", "emoji": "🎨" },
+      { "value": "food", "label": "Food/Beverages", "emoji": "🍽" },
+      { "value": "fashion", "label": "Fashion/Apparel", "emoji": "👕" },
+      { "value": "home", "label": "Home goods", "emoji": "🏠" }
+    ],
+    "serviceTypes": [
+      { "value": "consulting", "label": "Consulting/Advisory", "emoji": "🤝" },
+      { "value": "technical", "label": "Technical services", "emoji": "🔧" },
+      { "value": "creative", "label": "Creative services", "emoji": "🎨" },
+      { "value": "education", "label": "Education/Training", "emoji": "📚" },
+      { "value": "healthcare", "label": "Healthcare services", "emoji": "🏥" },
+      { "value": "professional", "label": "Professional services", "emoji": "💼" },
+      { "value": "home", "label": "Home services", "emoji": "🏠" },
+      { "value": "digital", "label": "Digital services", "emoji": "💻" }
+    ],
+    "customerTypes": [
+      { "value": "business-owners", "label": "Business owners", "emoji": "💼" },
+      { "value": "startups", "label": "Startups", "emoji": "🚀" },
+      { "value": "professionals", "label": "Professionals", "emoji": "👔" },
+      { "value": "consumers", "label": "Consumers", "emoji": "👥" },
+      { "value": "enterprises", "label": "Large enterprises", "emoji": "🏢" }
+    ],
+    "contentTopics": [
+      { "value": "tips", "label": "Tips & tutorials", "emoji": "💡" },
+      { "value": "trends", "label": "Industry trends", "emoji": "📈" },
+      { "value": "growth", "label": "Business growth", "emoji": "🚀" },
+      { "value": "problems", "label": "Problem solving", "emoji": "🔧" },
+      { "value": "news", "label": "Industry news", "emoji": "📰" },
+      { "value": "behind-scenes", "label": "Behind the scenes", "emoji": "🎬" },
+      { "value": "testimonials", "label": "Customer stories", "emoji": "💬" }
+    ],
+    "personalities": [
+      { "value": "professional", "label": "Professional", "emoji": "💼" },
+      { "value": "innovative", "label": "Innovative", "emoji": "💡" },
+      { "value": "trustworthy", "label": "Trustworthy", "emoji": "🤝" },
+      { "value": "friendly", "label": "Friendly", "emoji": "😊" },
+      { "value": "authoritative", "label": "Authoritative", "emoji": "👑" },
+      { "value": "creative", "label": "Creative", "emoji": "🎨" }
+    ],
+    "differentiators": [
+      { "value": "technology", "label": "Technology", "emoji": "💻" },
+      { "value": "quality", "label": "Quality", "emoji": "⭐" },
+      { "value": "experience", "label": "Experience", "emoji": "🏆" },
+      { "value": "price", "label": "Price", "emoji": "💰" },
+      { "value": "service", "label": "Service", "emoji": "🤝" },
+      { "value": "innovation", "label": "Innovation", "emoji": "💡" }
+    ]
+  }
+}
+```
+
+#### POST /onboarding/validate
+Validate onboarding step data before submission.
+
+**Request Body:**
+```json
+{
+  "step": "step1",
+  "data": {
+    "businessType": "both",
+    "industry": "tech",
+    "businessName": "TechCorp Solutions",
+    "locationType": "online",
+    "location": null
+  }
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "valid": true,
+  "errors": []
+}
+```
+
+**Response (400) - Validation Failed:**
+```json
+{
+  "success": false,
+  "valid": false,
+  "errors": [
+    {
+      "field": "businessName",
+      "message": "Business name is required"
+    },
+    {
+      "field": "industry",
+      "message": "Please select an industry"
+    }
+  ]
+}
+```
+
 ### 5. AI Content Generation
 
 #### POST /ai/generate-post

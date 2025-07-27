@@ -34,14 +34,14 @@ export default function Header({
   className = ''
 }: HeaderProps) {
   const renderLogo = () => (
-    <div className="flex items-center space-x-2">
+    <Link href="/" className="flex items-center space-x-2 hover:opacity-80 transition-opacity">
       <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
         <Sparkles className="w-5 h-5 text-primary-foreground" />
       </div>
       <span className="text-xl font-semibold text-foreground">
         {config.app.name}
       </span>
-    </div>
+    </Link>
   );
 
   const renderBackButton = () => {

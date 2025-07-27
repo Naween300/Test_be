@@ -4,13 +4,16 @@ import { useAuth } from '@/lib/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Building2, Users, BarChart3, Wifi, WifiOff } from 'lucide-react';
+import { Sparkles, Building2, Users, BarChart3, Wifi, WifiOff, Plus, TrendingUp, Calendar, FileText, Server, Activity, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api';
+import Header from '@/components/layout/Header';
+import CompanySelector from '@/components/CompanySelector';
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
+  const [currentCompanyId, setCurrentCompanyId] = useState('1');
   const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
   const [apiInfo, setApiInfo] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
@@ -116,213 +119,153 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="w-full px-8 sm:px-16 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground">
-                Welcome back, {user.first_name}!
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Here&apos;s what&apos;s happening with your business today.
-              </p>
-            </div>
-            <div className="flex items-center space-x-3">
-              {/* Backend Connection Status */}
-              <div className="flex items-center space-x-2">
-                {!mounted && (
-                  <Badge variant="secondary" className="flex items-center space-x-1">
-                    <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                    <span>Loading...</span>
-                  </Badge>
-                )}
-                {mounted && connectionStatus === 'checking' && (
-                  <Badge variant="secondary" className="flex items-center space-x-1">
-                    <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                    <span>Checking...</span>
-                  </Badge>
-                )}
-                {mounted && connectionStatus === 'connected' && (
-                  <Badge variant="outline" className="flex items-center space-x-1 border-green-500 text-green-700">
-                    <Wifi className="w-3 h-3" />
-                    <span>Backend Connected</span>
-                  </Badge>
-                )}
-                {mounted && connectionStatus === 'disconnected' && (
-                  <Badge variant="destructive" className="flex items-center space-x-1">
-                    <WifiOff className="w-3 h-3" />
-                    <span>Backend Offline</span>
-                  </Badge>
-                )}
-              </div>
-              
-              <Link href="/company/profile">
-                <Button variant="outline">
-                  <Building2 className="w-4 h-4 mr-2" />
-                  Company Profile
-                </Button>
-              </Link>
-              <Link href="/onboarding">
-                <Button>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Complete Setup
-                </Button>
-              </Link>
-            </div>
-          </div>
+      <Header />
+      <div className="container mx-auto px-4 py-8 space-y-6">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold tracking-tight">
+            Welcome back, {user.first_name}!
+          </h1>
+          <p className="text-muted-foreground">
+            Here&apos;s what&apos;s happening with your business today.
+          </p>
         </div>
-      </div>
-
-      {/* Dashboard Content */}
-      <div className="w-full px-8 sm:px-16 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {/* API Integration Status Card */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {/* Backend Connection Status Card */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <BarChart3 className="w-5 h-5 mr-2" />
-                API Integration
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Backend Connection
               </CardTitle>
-              <CardDescription>Backend connection status</CardDescription>
+              <Activity className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded-full mr-3 ${
-                    !mounted ? 'bg-gray-300' :
-                    backendHealth === 'healthy' ? 'bg-green-500' :
-                    backendHealth === 'unhealthy' ? 'bg-red-500' :
-                    'bg-yellow-500 animate-pulse'
-                  }`}></div>
+                <div className="flex items-center space-x-2">
+                  {!mounted && (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
+                      <span className="text-sm">Loading...</span>
+                    </div>
+                  )}
+                  {mounted && connectionStatus === 'checking' && (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+                      <span className="text-sm">Checking...</span>
+                    </div>
+                  )}
+                  {mounted && connectionStatus === 'connected' && (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <span className="text-sm">Connected</span>
+                    </div>
+                  )}
+                  {mounted && connectionStatus === 'disconnected' && (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <span className="text-sm">Disconnected</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {apiInfo ? `Version: ${apiInfo.version || 'Unknown'}` : 'No API info'}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+          {/* API Integration Status Card */}
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                API Integration
+              </CardTitle>
+              <Server className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <div 
+                    className={`h-3 w-3 rounded-full ${
+                      backendHealth === 'healthy' ? 'bg-green-500' : 
+                      backendHealth === 'unhealthy' ? 'bg-red-500' : 
+                      'bg-yellow-500'
+                    }`}
+                  />
                   <span className="text-sm">
-                    Backend Server {!mounted ? 'Loading...' :
-                    backendHealth === 'healthy' ? 'Running' :
-                    backendHealth === 'unhealthy' ? 'Offline' : 'Checking...'}
+                    {backendHealth === 'healthy' ? 'Backend Online' : 
+                     backendHealth === 'unhealthy' ? 'Backend Offline' : 
+                     'Checking...'}
                   </span>
                 </div>
-                <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded-full mr-3 ${
-                    !mounted ? 'bg-gray-300' :
-                    connectionStatus === 'connected' ? 'bg-green-500' :
-                    connectionStatus === 'checking' ? 'bg-yellow-500 animate-pulse' :
-                    'bg-red-500'
-                  }`}></div>
-                  <span className="text-sm">
-                    API Connection {!mounted ? 'Loading...' :
-                    connectionStatus === 'connected' ? 'Connected' : 
-                    connectionStatus === 'checking' ? 'Connecting...' : 'Disconnected'}
-                  </span>
-                </div>
-                <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded-full mr-3 ${
-                    !mounted ? 'bg-gray-300' :
-                    apiClient.getAuthToken() ? 'bg-green-500' : 'bg-red-500'
-                  }`}></div>
-                  <span className="text-sm">JWT Authentication {!mounted ? 'Loading...' : apiClient.getAuthToken() ? 'Active' : 'Inactive'}</span>
-                </div>
-                <div className="flex items-center">
-                  <div className={`w-2 h-2 rounded-full mr-3 ${
-                    !mounted ? 'bg-gray-300' :
-                    apiInfo ? 'bg-green-500' : 'bg-yellow-500'
-                  }`}></div>
-                  <span className="text-sm">User Data {!mounted ? 'Loading...' : apiInfo ? 'Synchronized' : 'Pending'}</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-3">
+                <p className="text-xs text-muted-foreground">
                   API Base: http://localhost:8000/api/v1
                 </p>
                 {mounted && backendHealth === 'unhealthy' && (
-                  <p className="text-xs text-red-600 mt-2">
-                    ⚠️ Backend server is not running on localhost:8000
+                  <p className="text-xs text-red-600">
+                    ⚠️ Backend server is not running
                   </p>
                 )}
-                {mounted && backendHealth === 'healthy' && connectionStatus === 'disconnected' && (
-                  <p className="text-xs text-yellow-600 mt-2">
-                    ⚠️ Backend is running but authentication failed
-                  </p>
-                )}
-                {mounted && connectionStatus === 'connected' && apiInfo && (
-                  <p className="text-xs text-green-600 mt-2">
-                    ✓ Successfully connected to backend
+                {mounted && connectionStatus === 'connected' && (
+                  <p className="text-xs text-green-600">
+                    ✓ Successfully connected
                   </p>
                 )}
               </div>
             </CardContent>
           </Card>
 
-          {/* User Info Card */}
+          {/* User Profile Card */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Users className="w-5 h-5 mr-2" />
-                Profile
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                User Profile
               </CardTitle>
-              <CardDescription>Your account information</CardDescription>
+              <User className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <p><strong>Name:</strong> {user.first_name} {user.last_name}</p>
-                <p><strong>Email:</strong> {user.email}</p>
-                <p><strong>Role:</strong> {user.role}</p>
-                <p><strong>Status:</strong> {user.is_active ? 'Active' : 'Inactive'}</p>
-                {user.company_id && (
-                  <p><strong>Company ID:</strong> {user.company_id}</p>
-                )}
+                <div className="text-2xl font-bold">{user?.first_name} {user?.last_name}</div>
+                <p className="text-xs text-muted-foreground">
+                  {user?.email}
+                </p>
+                <div className="flex items-center space-x-2">
+                  <Badge 
+                    variant={user?.is_active ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {user?.is_active ? 'Active' : 'Inactive'}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {user?.role}
+                  </Badge>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Sparkles className="w-5 h-5 mr-2" />
-                Quick Actions
-              </CardTitle>
-              <CardDescription>Get started with BissWise</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Link href="/onboarding">
-                <Button variant="outline" className="w-full justify-start">
-                  <Building2 className="w-4 h-4 mr-2" />
-                  Complete Onboarding
-                </Button>
-              </Link>
-              <Link href="/company/profile">
-                <Button variant="outline" className="w-full justify-start">
-                  <Users className="w-4 h-4 mr-2" />
-                  Update Profile
-                </Button>
-              </Link>
-              <Button variant="outline" className="w-full justify-start" disabled>
-                <BarChart3 className="w-4 h-4 mr-2" />
-                View Analytics
-              </Button>
             </CardContent>
           </Card>
 
           {/* Getting Started Card */}
           <Card>
-            <CardHeader>
-              <CardTitle>Getting Started</CardTitle>
-              <CardDescription>Complete these steps to unlock BissWise features</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Getting Started
+              </CardTitle>
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
                   <span className="text-sm">Account created</span>
                 </div>
-                <div className="flex items-center">
-                  <div className={`w-2 h-2 ${user.company_id ? 'bg-green-500' : 'bg-gray-300'} rounded-full mr-3`}></div>
+                <div className="flex items-center space-x-2">
+                  <div className={`w-3 h-3 ${user?.company_id ? 'bg-green-500' : 'bg-gray-300'} rounded-full`}></div>
                   <span className="text-sm">Company setup</span>
                 </div>
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-gray-300 rounded-full mr-3"></div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
                   <span className="text-sm">First content created</span>
                 </div>
-                <div className="flex items-center">
-                  <div className="w-2 h-2 bg-gray-300 rounded-full mr-3"></div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
                   <span className="text-sm">Team invited</span>
                 </div>
               </div>
@@ -330,70 +273,105 @@ export default function DashboardPage() {
           </Card>
         </div>
 
-        {/* Welcome Message */}
+        {/* API Diagnostics Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Welcome to BissWise</CardTitle>
-            <CardDescription>
-              Your AI-powered content generation platform is ready to transform your business presence.
-            </CardDescription>
+            <CardTitle>API Diagnostics</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Real-time connection status and system information
+            </p>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground mb-4">
-              You&apos;ve successfully authenticated with your backend API! Your account is connected and ready to use.
-              Complete the onboarding process to unlock all features.
-            </p>
-            <div className="flex space-x-3">
-              <Link href="/onboarding">
-                <Button>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Start Onboarding
-                </Button>
-              </Link>
-              <Button variant="outline" disabled>
-                View Tutorial
-              </Button>
+            <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <h4 className="text-sm font-medium mb-2">Connection Status</h4>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span>Status:</span>
+                      <Badge 
+                        variant={connectionStatus === 'connected' ? 'default' : 'destructive'}
+                      >
+                        {connectionStatus}
+                      </Badge>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Backend Health:</span>
+                      <Badge 
+                        variant={
+                          backendHealth === 'healthy' ? 'default' : 
+                          backendHealth === 'unhealthy' ? 'destructive' : 
+                          'secondary'
+                        }
+                      >
+                        {backendHealth}
+                      </Badge>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span>Authentication:</span>
+                      <Badge 
+                        variant={apiClient.getAuthToken() ? 'default' : 'destructive'}
+                      >
+                        {apiClient.getAuthToken() ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+                
+                <div>
+                  <h4 className="text-sm font-medium mb-2">System Info</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Environment:</span>
+                      <span className="font-mono">development</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>API Version:</span>
+                      <span className="font-mono">{apiInfo?.version || 'Unknown'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>User ID:</span>
+                      <span className="font-mono">{user?.user_id || 'N/A'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {apiInfo && (
+                <div>
+                  <h4 className="text-sm font-medium mb-2">Raw API Response</h4>
+                  <pre className="bg-muted p-3 rounded-md text-xs overflow-auto">
+                    {JSON.stringify(apiInfo, null, 2)}
+                  </pre>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Debug Information Section */}
-        <Card className="mt-8">
+        {/* Quick Actions */}
+        <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-medium">Debug Information</CardTitle>
-            <CardDescription>Technical details for troubleshooting</CardDescription>
+            <CardTitle>Quick Actions</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Get started with BissWise features
+            </p>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <h4 className="font-semibold mb-2">Authentication</h4>
-                <div className="space-y-1 font-mono">
-                  <p>Token: {mounted && apiClient.getAuthToken() ? '✓ Present' : '✗ Missing'}</p>
-                  <p>User ID: {user?.user_id || 'N/A'}</p>
-                  <p>Connection: {connectionStatus}</p>
-                  <p>Backend Health: {backendHealth}</p>
-                </div>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-2">API Response</h4>
-                <div className="space-y-1 font-mono">
-                  <p>Backend URL: http://localhost:8000/api/v1</p>
-                  <p>API Info: {apiInfo ? '✓ Loaded' : '✗ Not loaded'}</p>
-                  {mounted && <p>Timestamp: {new Date().toLocaleTimeString()}</p>}
-                  {mounted && backendHealth === 'unhealthy' && (
-                    <p className="text-red-600">⚠️ Start your backend server</p>
-                  )}
-                </div>
-              </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Link href="/onboarding">
+                <Button variant="outline" className="w-full justify-start">
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Complete Onboarding
+                </Button>
+              </Link>
+              <Link href="/company/profile">
+                <Button variant="outline" className="w-full justify-start">
+                  <Building2 className="w-4 h-4 mr-2" />
+                  Company Profile
+                </Button>
+              </Link>
             </div>
-            {mounted && apiInfo && (
-              <details className="mt-4">
-                <summary className="cursor-pointer text-sm font-medium">Raw API Data</summary>
-                <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-auto">
-                  {JSON.stringify(apiInfo, null, 2)}
-                </pre>
-              </details>
-            )}
           </CardContent>
         </Card>
       </div>

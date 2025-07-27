@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +24,8 @@ import {
   TrendingUp,
   Activity,
   Plus,
-  MoreHorizontal
+  MoreHorizontal,
+  Loader2
 } from 'lucide-react';
 import { config } from '@/lib/config';
 import { Label } from '@/components/ui/label';
@@ -32,133 +33,84 @@ import CompanySelector from '@/components/CompanySelector';
 import CreatePostForm from '@/components/CreatePostForm';
 import Header from '@/components/layout/Header';
 import { format } from 'date-fns';
+import { apiClient } from '@/lib/api';
+import { toast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
-// Mock company data - in real app this would come from API
-const mockCompanyData = {
-  id: '1',
-  name: 'TechCorp Solutions',
-  industry: 'Technology',
-  businessType: 'Services',
-  description: 'Leading technology solutions provider specializing in digital transformation and cloud services.',
-  logo: null,
-  website: 'https://techcorp-solutions.com',
-  phone: '+1 (555) 123-4567',
-  email: 'contact@techcorp-solutions.com',
-  location: 'San Francisco, CA',
-  founded: '2020',
-  teamSize: '6-20 team members',
-  primaryColor: '#2563eb',
-  secondaryColor: '#3b82f6',
-  socialHandles: '@techcorp_solutions',
-  goals: ['Brand awareness', 'Generate leads', 'Build relationships'],
-  targetAudience: ['Business owners', 'Marketing managers', 'Large corporations'],
-  contentTopics: ['Tips & tutorials', 'Industry news', 'Success stories'],
-  monthlyBudget: '$500',
-  resultsTimeline: 'Steady (3-6mo)',
-  socialActivity: {
-    facebook: 1,
-    instagram: 2,
-    linkedin: 2
-  }
-};
-
-// Mock team members
-const mockTeamMembers = [
-  {
-    id: '1',
-    name: 'Sarah Johnson',
-    role: 'CEO & Founder',
-    email: 'sarah@techcorp-solutions.com',
-    avatar: null,
-    status: 'online'
-  },
-  {
-    id: '2',
-    name: 'Mike Chen',
-    role: 'Marketing Director',
-    email: 'mike@techcorp-solutions.com',
-    avatar: null,
-    status: 'online'
-  },
-  {
-    id: '3',
-    name: 'Emily Rodriguez',
-    role: 'Content Manager',
-    email: 'emily@techcorp-solutions.com',
-    avatar: null,
-    status: 'offline'
-  },
-  {
-    id: '4',
-    name: 'David Kim',
-    role: 'Social Media Specialist',
-    email: 'david@techcorp-solutions.com',
-    avatar: null,
-    status: 'online'
-  }
-];
-
-// Mock recent posts
-const mockRecentPosts = [
-  {
-    id: '1',
-    title: '5 Ways to Improve Your Digital Marketing Strategy',
-    platform: 'LinkedIn',
-    status: 'published',
-    date: '2024-01-15',
-    engagement: 234
-  },
-  {
-    id: '2',
-    title: 'The Future of Cloud Computing in 2024',
-    platform: 'Facebook',
-    status: 'scheduled',
-    date: '2024-01-20',
-    engagement: 0
-  },
-  {
-    id: '3',
-    title: 'Customer Success Story: How We Helped XYZ Corp',
-    platform: 'Instagram',
-    status: 'draft',
-    date: null,
-    engagement: 0
-  }
-];
-
-// Mock calendar events
-const mockCalendarEvents = [
-  {
-    id: '1',
-    title: 'Content Planning Meeting',
-    date: '2024-01-18',
-    time: '10:00 AM',
-    type: 'meeting',
-    attendees: ['Sarah Johnson', 'Mike Chen']
-  },
-  {
-    id: '2',
-    title: 'Post: Industry Trends Report',
-    date: '2024-01-19',
-    time: '2:00 PM',
-    type: 'post',
-    platform: 'LinkedIn'
-  },
-  {
-    id: '3',
-    title: 'Client Presentation',
-    date: '2024-01-22',
-    time: '11:00 AM',
-    type: 'client',
-    attendees: ['Sarah Johnson']
-  }
-];
+// Real data now loaded from API
 
 export default function CompanyProfilePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState('profile');
   const [currentCompanyId, setCurrentCompanyId] = useState('1');
   const [showCreatePost, setShowCreatePost] = useState(false);
-  const [posts, setPosts] = useState(mockRecentPosts);
+  
+  // State for real data from API
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [teamMembers, setTeamMembers] = useState<any[]>([]);
+  const [posts, setPosts] = useState<any[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<any[]>([]);
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load company profile data function
+  const loadProfile = useCallback(async (companyId?: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      let targetCompanyId = companyId;
+
+      // If no company ID provided, get current user's company
+      if (!targetCompanyId) {
+        const user = await apiClient.getCurrentUser();
+        if (!user.company_id) {
+          router.push('/onboarding');
+          return;
+        }
+        targetCompanyId = user.company_id;
+      }
+
+      setCurrentCompanyId(targetCompanyId);
+
+      // Load company profile data
+      const [profileResponse, postsResponse] = await Promise.all([
+        apiClient.request(`/companies/${targetCompanyId}/profile`),
+        apiClient.request(`/posts?companyId=${targetCompanyId}&limit=5`)
+      ]);
+
+      setCompanyData((profileResponse as any).data.company);
+      setTeamMembers((profileResponse as any).data.team?.members || []);
+      setCalendarEvents((profileResponse as any).data.calendarEvents || []);
+      setAnalytics((profileResponse as any).data.analytics);
+      setPosts((postsResponse as any).data?.posts || []);
+
+    } catch (error: any) {
+      console.error('Failed to load company profile:', error);
+      setError('Failed to load company data. Please try again.');
+      
+      toast({
+        title: "Error",
+        description: "Failed to load company profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  // Handle company change from selector
+  const handleCompanyChange = useCallback((newCompanyId: string) => {
+    if (newCompanyId !== currentCompanyId) {
+      loadProfile(newCompanyId);
+    }
+  }, [currentCompanyId, loadProfile]);
+
+  // Load company profile data on component mount
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -199,6 +151,60 @@ export default function CompanyProfilePage() {
     setShowCreatePost(false);
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header 
+          variant="company"
+          companySelector={
+            <CompanySelector 
+              currentCompanyId={currentCompanyId}
+              onCompanyChange={handleCompanyChange}
+            />
+          }
+        />
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-muted-foreground">Loading company profile...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header 
+          variant="company"
+          companySelector={
+            <CompanySelector 
+              currentCompanyId={currentCompanyId}
+              onCompanyChange={handleCompanyChange}
+            />
+          }
+        />
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="text-center">
+              <div className="text-red-500 mb-4">
+                <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Error Loading Profile</h3>
+              <p className="text-muted-foreground mb-4">{error}</p>
+              <Button onClick={() => loadProfile()}>Try Again</Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header 
@@ -206,7 +212,7 @@ export default function CompanyProfilePage() {
         companySelector={
           <CompanySelector 
             currentCompanyId={currentCompanyId}
-            onCompanyChange={setCurrentCompanyId}
+            onCompanyChange={handleCompanyChange}
           />
         }
       />
@@ -220,24 +226,24 @@ export default function CompanyProfilePage() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center space-x-4">
                   <Avatar className="w-16 h-16">
-                    <AvatarImage src={mockCompanyData.logo || undefined} />
+                    <AvatarImage src={companyData?.logo || undefined} />
                     <AvatarFallback className="text-lg font-semibold">
-                      {mockCompanyData.name.split(' ').map(word => word[0]).join('')}
+                      {companyData?.name?.split(' ').map((word: string) => word[0]).join('') || 'C'}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <CardTitle className="text-2xl">{mockCompanyData.name}</CardTitle>
+                    <CardTitle className="text-2xl">{companyData?.name || 'Company Name'}</CardTitle>
                     <CardDescription className="text-base">
-                      {mockCompanyData.industry} • {mockCompanyData.businessType}
+                      {companyData?.industry || 'Industry'} • {companyData?.businessType || 'Business Type'}
                     </CardDescription>
                     <div className="flex items-center space-x-4 mt-2">
                       <div className="flex items-center space-x-1 text-sm text-muted-foreground">
                         <MapPin className="w-4 h-4" />
-                        <span>{mockCompanyData.location}</span>
+                        <span>{companyData?.location || 'Location'}</span>
                       </div>
                       <div className="flex items-center space-x-1 text-sm text-muted-foreground">
                         <Users className="w-4 h-4" />
-                        <span>{mockCompanyData.teamSize}</span>
+                        <span>{companyData?.teamSize || 'Team Size'}</span>
                       </div>
                     </div>
                   </div>
@@ -249,7 +255,7 @@ export default function CompanyProfilePage() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground mb-4">{mockCompanyData.description}</p>
+              <p className="text-muted-foreground mb-4">{companyData?.description || 'Company description not available.'}</p>
               
               {/* Quick Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -309,19 +315,19 @@ export default function CompanyProfilePage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label className="text-sm font-medium text-muted-foreground">Industry</Label>
-                        <p className="text-sm">{mockCompanyData.industry}</p>
+                        <p className="text-sm">{companyData?.industry || 'N/A'}</p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium text-muted-foreground">Business Type</Label>
-                        <p className="text-sm">{mockCompanyData.businessType}</p>
+                        <p className="text-sm">{companyData?.businessType || 'N/A'}</p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium text-muted-foreground">Founded</Label>
-                        <p className="text-sm">{mockCompanyData.founded}</p>
+                        <p className="text-sm">{companyData?.founded || 'N/A'}</p>
                       </div>
                       <div>
                         <Label className="text-sm font-medium text-muted-foreground">Team Size</Label>
-                        <p className="text-sm">{mockCompanyData.teamSize}</p>
+                        <p className="text-sm">{companyData?.teamSize || 'N/A'}</p>
                       </div>
                     </div>
                     
@@ -330,15 +336,15 @@ export default function CompanyProfilePage() {
                     <div className="space-y-3">
                       <div className="flex items-center space-x-3">
                         <Globe className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{mockCompanyData.website}</span>
+                        <span className="text-sm">{companyData?.website || 'N/A'}</span>
                       </div>
                       <div className="flex items-center space-x-3">
                         <Phone className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{mockCompanyData.phone}</span>
+                        <span className="text-sm">{companyData?.phone || 'N/A'}</span>
                       </div>
                       <div className="flex items-center space-x-3">
                         <Mail className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{mockCompanyData.email}</span>
+                        <span className="text-sm">{companyData?.email || 'N/A'}</span>
                       </div>
                     </div>
                   </CardContent>
@@ -356,33 +362,33 @@ export default function CompanyProfilePage() {
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Primary Goals</Label>
                       <div className="flex flex-wrap gap-2 mt-2">
-                        {mockCompanyData.goals.map((goal, index) => (
+                        {companyData?.goals?.map((goal: string, index: number) => (
                           <Badge key={index} variant="secondary">
                             {goal}
                           </Badge>
-                        ))}
+                        )) || <span className="text-sm text-muted-foreground">No goals defined</span>}
                       </div>
                     </div>
                     
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Target Audience</Label>
                       <div className="flex flex-wrap gap-2 mt-2">
-                        {mockCompanyData.targetAudience.map((audience, index) => (
+                        {companyData?.targetAudience?.map((audience: string, index: number) => (
                           <Badge key={index} variant="outline">
                             {audience}
                           </Badge>
-                        ))}
+                        )) || <span className="text-sm text-muted-foreground">No target audience defined</span>}
                       </div>
                     </div>
                     
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Content Topics</Label>
                       <div className="flex flex-wrap gap-2 mt-2">
-                        {mockCompanyData.contentTopics.map((topic, index) => (
+                        {companyData?.contentTopics?.map((topic: string, index: number) => (
                           <Badge key={index} variant="outline">
                             {topic}
                           </Badge>
-                        ))}
+                        )) || <span className="text-sm text-muted-foreground">No content topics defined</span>}
                       </div>
                     </div>
                   </CardContent>
@@ -519,7 +525,7 @@ export default function CompanyProfilePage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {mockCalendarEvents.map((event) => (
+                    {calendarEvents.length > 0 ? calendarEvents.map((event) => (
                       <div key={event.id} className="flex items-center space-x-4 p-4 border rounded-lg">
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getEventColor(event.type)}`}>
                           {getEventIcon(event.type)}
@@ -549,7 +555,11 @@ export default function CompanyProfilePage() {
                           <MoreHorizontal className="w-4 h-4" />
                         </Button>
                       </div>
-                    ))}
+                    )) : (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">No upcoming events</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -575,14 +585,14 @@ export default function CompanyProfilePage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {mockTeamMembers.map((member) => (
+                    {teamMembers.length > 0 ? teamMembers.map((member) => (
                       <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
                         <div className="flex items-center space-x-4">
                           <div className="relative">
                             <Avatar className="w-12 h-12">
                               <AvatarImage src={member.avatar || undefined} />
                               <AvatarFallback>
-                                {member.name.split(' ').map(word => word[0]).join('')}
+                                {member.name?.split(' ').map((word: string) => word[0]).join('') || 'M'}
                               </AvatarFallback>
                             </Avatar>
                             <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-background ${getStatusColor(member.status)}`} />
@@ -602,7 +612,11 @@ export default function CompanyProfilePage() {
                           </Button>
                         </div>
                       </div>
-                    ))}
+                    )) : (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">No team members found</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

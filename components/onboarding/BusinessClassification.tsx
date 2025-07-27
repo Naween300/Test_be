@@ -34,9 +34,10 @@ const industries = [
 interface BusinessClassificationProps {
   onNext: (data: any) => void;
   data?: any;
+  loading?: boolean;
 }
 
-export default function BusinessClassification({ onNext, data }: BusinessClassificationProps) {
+export default function BusinessClassification({ onNext, data, loading = false }: BusinessClassificationProps) {
   const [businessType, setBusinessType] = useState(data?.businessType || '');
   const [industry, setIndustry] = useState(data?.industry || '');
   const [businessName, setBusinessName] = useState(data?.businessName || '');
@@ -92,7 +93,7 @@ export default function BusinessClassification({ onNext, data }: BusinessClassif
 
       {/* Industry Selection */}
       <div>
-        <h3 className="text-xl font-semibold mb-4">What's your business?</h3>
+        <h3 className="text-xl font-semibold mb-4">What&apos;s your business?</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
           {industries.map((ind) => (
             <Card
@@ -191,11 +192,11 @@ export default function BusinessClassification({ onNext, data }: BusinessClassif
       <div className="flex justify-end pt-6">
         <Button
           onClick={handleNext}
-          disabled={!isValid}
+          disabled={!isValid || loading}
           size="lg"
           className="min-w-32"
         >
-          Continue
+          {loading ? 'Saving...' : 'Continue'}
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>

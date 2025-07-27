@@ -48,9 +48,11 @@ interface OptimizationSettingsProps {
   onNext: (data: any) => void;
   onPrevious: () => void;
   data?: any;
+  loading?: boolean;
+  isCompleting?: boolean;
 }
 
-export default function OptimizationSettings({ onNext, onPrevious, data }: OptimizationSettingsProps) {
+export default function OptimizationSettings({ onNext, onPrevious, data, loading = false, isCompleting = false }: OptimizationSettingsProps) {
   const router = useRouter();
   const [teamSize, setTeamSize] = useState(data?.teamSize || '');
   const [businessAge, setBusinessAge] = useState(data?.businessAge || '');
@@ -65,10 +67,9 @@ export default function OptimizationSettings({ onNext, onPrevious, data }: Optim
   };
 
   const handleComplete = async () => {
-    setIsSubmitting(true);
+    if (!isValid) return;
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    setIsSubmitting(true);
     
     const finalData = {
       teamSize,
@@ -78,22 +79,26 @@ export default function OptimizationSettings({ onNext, onPrevious, data }: Optim
       resultsTimeline
     };
 
-    onNext(finalData);
-    
-    // Redirect to company profile page
-    router.push('/company/profile');
+    try {
+      // Pass data to parent component which handles API submission
+      await onNext(finalData);
+    } catch (error) {
+      console.error('Failed to complete onboarding:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const isValid = teamSize && businessAge && projectTimeline && resultsTimeline;
 
-  if (isSubmitting) {
+  if (isSubmitting || (loading && isCompleting)) {
     return (
       <div className="text-center py-16">
         <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
           <CheckCircle className="w-8 h-8 text-primary-foreground" />
         </div>
         <h3 className="text-2xl font-bold mb-4">Creating Your AI Content Strategy...</h3>
-        <p className="text-muted-foreground mb-6">We're analyzing your inputs and setting up your personalized content engine.</p>
+        <p className="text-muted-foreground mb-6">We&apos;re analyzing your inputs and setting up your personalized content engine.</p>
         <div className="max-w-md mx-auto bg-muted rounded-full h-2 overflow-hidden">
           <div className="bg-primary h-full animate-pulse" style={{ width: '100%' }}></div>
         </div>
@@ -272,11 +277,11 @@ export default function OptimizationSettings({ onNext, onPrevious, data }: Optim
         </Button>
         <Button
           onClick={handleComplete}
-          disabled={!isValid || isSubmitting}
+          disabled={!isValid || isSubmitting || loading}
           size="lg"
           className="min-w-32"
         >
-          {isSubmitting ? 'Setting up...' : 'Complete Setup'}
+          {isSubmitting || loading ? 'Setting up...' : 'Complete Setup'}
         </Button>
       </div>
     </div>

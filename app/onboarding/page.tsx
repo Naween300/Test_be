@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,9 @@ import GoalsBrandIdentity from '@/components/onboarding/GoalsBrandIdentity';
 import BrandSetup from '@/components/onboarding/BrandSetup';
 import OptimizationSettings from '@/components/onboarding/OptimizationSettings';
 import { config } from '@/lib/config';
+import { apiClient, OnboardingData, OnboardingProgress } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { toast } from '@/hooks/use-toast';
 
 const STEPS = [
   { id: 1, title: 'Business Classification', description: 'What do you offer?' },
@@ -24,15 +27,135 @@ const STEPS = [
 ];
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<Record<number, any>>({});
+  const [loading, setLoading] = useState(false);
+  const [companyId, setCompanyId] = useState<string | null>(null);
+  const [initialLoad, setInitialLoad] = useState(true);
 
   const progress = (currentStep / STEPS.length) * 100;
 
-  const handleNext = (stepData: any) => {
-    setFormData(prev => ({ ...prev, [currentStep]: stepData }));
-    if (currentStep < STEPS.length) {
-      setCurrentStep(currentStep + 1);
+  // Load existing onboarding progress on component mount
+  useEffect(() => {
+    const loadProgress = async () => {
+      try {
+        setInitialLoad(true);
+        // Try to get current user's company and onboarding progress
+        const user = await apiClient.getCurrentUser();
+        if (user.company_id) {
+          const companyId = user.company_id;
+          setCompanyId(companyId);
+          
+          // Load onboarding progress
+          const progressResponse = await apiClient.getOnboardingProgress(companyId);
+          const progress: OnboardingProgress = progressResponse.data;
+          
+          if (progress.stepData) {
+            // Convert step data to form data format
+            const loadedFormData: Record<number, any> = {};
+            Object.keys(progress.stepData).forEach(stepKey => {
+              const stepNumber = parseInt(stepKey.replace('step', ''));
+              loadedFormData[stepNumber] = progress.stepData![stepKey];
+            });
+            setFormData(loadedFormData);
+          }
+          
+          // Set current step based on progress
+          if (progress.isComplete) {
+            router.push('/company/profile');
+            return;
+          }
+          
+          const nextStep = progress.completedSteps.length + 1;
+          setCurrentStep(Math.min(nextStep, STEPS.length));
+        }
+      } catch (error) {
+        console.error('Failed to load onboarding progress:', error);
+        // If no company exists, start fresh onboarding
+      } finally {
+        setInitialLoad(false);
+      }
+    };
+
+    loadProgress();
+  }, [router]);
+
+  const handleNext = async (stepData: any) => {
+    setLoading(true);
+    try {
+      // Update form data locally
+      const updatedFormData = { ...formData, [currentStep]: stepData };
+      setFormData(updatedFormData);
+
+      // If we have a company ID, save step data to backend
+      if (companyId) {
+        await apiClient.updateOnboardingStep(companyId, `step${currentStep}`, stepData);
+        
+        toast({
+          title: "Progress Saved",
+          description: `Step ${currentStep} completed successfully.`,
+        });
+      }
+
+      // Move to next step or complete onboarding
+      if (currentStep < STEPS.length) {
+        setCurrentStep(currentStep + 1);
+      } else {
+        // Complete onboarding
+        await completeOnboarding(updatedFormData);
+      }
+    } catch (error) {
+      console.error('Failed to save step data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save progress. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const completeOnboarding = async (finalFormData: Record<number, any>) => {
+    try {
+      setLoading(true);
+      
+      // Format data for complete onboarding submission
+      const onboardingData: OnboardingData = {
+        step1: finalFormData[1],
+        step2: finalFormData[2],
+        step3: finalFormData[3],
+        step4: finalFormData[4],
+        step5: finalFormData[5],
+        step6: finalFormData[6],
+      };
+
+      let response;
+      if (companyId) {
+        // Complete existing onboarding
+        response = await apiClient.completeOnboarding(companyId);
+      } else {
+        // Submit complete onboarding for new company
+        response = await apiClient.submitCompleteOnboarding(onboardingData);
+      }
+
+      toast({
+        title: "Onboarding Complete!",
+        description: "Your company profile has been created successfully.",
+      });
+
+      // Redirect to company profile
+      router.push('/company/profile');
+    } catch (error) {
+      console.error('Failed to complete onboarding:', error);
+      toast({
+        title: "Error",
+        description: "Failed to complete onboarding. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -43,23 +166,42 @@ export default function OnboardingPage() {
   };
 
   const renderStep = () => {
+    const commonProps = {
+      loading,
+      onNext: handleNext,
+      onPrevious: handlePrevious,
+    };
+
     switch (currentStep) {
       case 1:
-        return <BusinessClassification onNext={handleNext} data={formData[1]} />;
+        return <BusinessClassification {...commonProps} data={formData[1]} />;
       case 2:
-        return <OfferingDetails onNext={handleNext} onPrevious={handlePrevious} data={formData[2]} businessType={formData[1]?.businessType} />;
+        return <OfferingDetails {...commonProps} data={formData[2]} businessType={formData[1]?.businessType} />;
       case 3:
-        return <MarketIntelligence onNext={handleNext} onPrevious={handlePrevious} data={formData[3]} />;
+        return <MarketIntelligence {...commonProps} data={formData[3]} />;
       case 4:
-        return <GoalsBrandIdentity onNext={handleNext} onPrevious={handlePrevious} data={formData[4]} />;
+        return <GoalsBrandIdentity {...commonProps} data={formData[4]} />;
       case 5:
-        return <BrandSetup onNext={handleNext} onPrevious={handlePrevious} data={formData[5]} />;
+        return <BrandSetup {...commonProps} data={formData[5]} />;
       case 6:
-        return <OptimizationSettings onNext={handleNext} onPrevious={handlePrevious} data={formData[6]} />;
+        return <OptimizationSettings {...commonProps} data={formData[6]} isCompleting={currentStep === STEPS.length} />;
       default:
         return null;
     }
   };
+
+  if (initialLoad) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+            <div className="w-8 h-8 bg-primary-foreground rounded-full"></div>
+          </div>
+          <p className="text-muted-foreground">Loading your onboarding progress...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
