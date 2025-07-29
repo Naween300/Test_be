@@ -16,6 +16,7 @@ import { config } from '@/lib/config';
 import { apiClient, OnboardingData, OnboardingProgress } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import { toast } from '@/hooks/use-toast';
+import { useAuth } from '@/lib/auth';
 
 const STEPS = [
   { id: 1, title: 'Business Classification', description: 'What do you offer?' },
@@ -28,11 +29,13 @@ const STEPS = [
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { refreshUser } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<Record<number, any>>({});
   const [loading, setLoading] = useState(false);
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [initialLoad, setInitialLoad] = useState(true);
+  const [completing, setCompleting] = useState(false);
 
   const progress = (currentStep / STEPS.length) * 100;
 
@@ -41,38 +44,54 @@ export default function OnboardingPage() {
     const loadProgress = async () => {
       try {
         setInitialLoad(true);
+        console.log('Onboarding: Loading progress...');
+        
         // Try to get current user's company and onboarding progress
         const user = await apiClient.getCurrentUser();
+        console.log('Onboarding: Current user:', user.email, 'company_id:', user.company_id);
+        
         if (user.company_id) {
           const companyId = user.company_id;
           setCompanyId(companyId);
           
-          // Load onboarding progress
-          const progressResponse = await apiClient.getOnboardingProgress(companyId);
-          const progress: OnboardingProgress = progressResponse.data;
-          
-          if (progress.stepData) {
-            // Convert step data to form data format
-            const loadedFormData: Record<number, any> = {};
-            Object.keys(progress.stepData).forEach(stepKey => {
-              const stepNumber = parseInt(stepKey.replace('step', ''));
-              loadedFormData[stepNumber] = progress.stepData![stepKey];
-            });
-            setFormData(loadedFormData);
+          try {
+            // Load onboarding progress
+            const progressResponse = await apiClient.getOnboardingProgress(companyId);
+            const progress: OnboardingProgress = progressResponse.data;
+            
+            console.log('Onboarding: Progress loaded:', progress);
+            
+            if (progress.stepData) {
+              // Convert step data to form data format
+              const loadedFormData: Record<number, any> = {};
+              Object.keys(progress.stepData).forEach(stepKey => {
+                const stepNumber = parseInt(stepKey.replace('step', ''));
+                loadedFormData[stepNumber] = progress.stepData![stepKey];
+              });
+              setFormData(loadedFormData);
+            }
+            
+            // Set current step based on progress
+            if (progress.isComplete) {
+              console.log('Onboarding: Already complete, redirecting to dashboard...');
+              router.replace('/dashboard');
+              return;
+            }
+            
+            const nextStep = progress.completedSteps.length + 1;
+            setCurrentStep(Math.min(nextStep, STEPS.length));
+            console.log('Onboarding: Set current step to:', nextStep);
+          } catch (progressError) {
+            console.log('Onboarding: No existing progress found, starting fresh');
+            // If no progress exists, start from step 1 (this is normal for new users)
           }
-          
-          // Set current step based on progress
-          if (progress.isComplete) {
-            router.push('/company/profile');
-            return;
-          }
-          
-          const nextStep = progress.completedSteps.length + 1;
-          setCurrentStep(Math.min(nextStep, STEPS.length));
+        } else {
+          console.log('Onboarding: No company_id found, starting fresh onboarding');
+          // This is normal - user needs to complete onboarding to get a company_id
         }
       } catch (error) {
-        console.error('Failed to load onboarding progress:', error);
-        // If no company exists, start fresh onboarding
+        console.error('Onboarding: Failed to load onboarding progress:', error);
+        // If API call fails, start fresh onboarding
       } finally {
         setInitialLoad(false);
       }
@@ -120,6 +139,8 @@ export default function OnboardingPage() {
   const completeOnboarding = async (finalFormData: Record<number, any>) => {
     try {
       setLoading(true);
+      setCompleting(true);
+      console.log('Onboarding: Completing onboarding...');
       
       // Format data for complete onboarding submission
       const onboardingData: OnboardingData = {
@@ -133,22 +154,37 @@ export default function OnboardingPage() {
 
       let response;
       if (companyId) {
+        console.log('Onboarding: Completing existing onboarding for company:', companyId);
         // Complete existing onboarding
         response = await apiClient.completeOnboarding(companyId);
       } else {
+        console.log('Onboarding: Submitting new complete onboarding');
         // Submit complete onboarding for new company
         response = await apiClient.submitCompleteOnboarding(onboardingData);
       }
+
+      console.log('Onboarding: Completion response:', response);
 
       toast({
         title: "Onboarding Complete!",
         description: "Your company profile has been created successfully.",
       });
 
-      // Redirect to company profile
-      router.push('/company/profile');
+      // Refresh user data to get the updated company_id
+      console.log('Onboarding: Refreshing user data...');
+      
+      // Small delay to ensure backend has processed the completion
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Refresh the user context to get updated company_id
+      await refreshUser();
+      
+      // Redirect to dashboard with replace to avoid back button issues
+      console.log('Onboarding: Redirecting to dashboard...');
+      router.replace('/dashboard');
+      
     } catch (error) {
-      console.error('Failed to complete onboarding:', error);
+      console.error('Onboarding: Failed to complete onboarding:', error);
       toast({
         title: "Error",
         description: "Failed to complete onboarding. Please try again.",
@@ -156,6 +192,7 @@ export default function OnboardingPage() {
       });
     } finally {
       setLoading(false);
+      setCompleting(false);
     }
   };
 
@@ -198,6 +235,20 @@ export default function OnboardingPage() {
             <div className="w-8 h-8 bg-primary-foreground rounded-full"></div>
           </div>
           <p className="text-muted-foreground">Loading your onboarding progress...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (completing) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
+          </div>
+          <h2 className="text-2xl font-bold mb-2">Setting up your company...</h2>
+          <p className="text-muted-foreground">This will just take a moment</p>
         </div>
       </div>
     );

@@ -7,22 +7,53 @@ import { Badge } from '@/components/ui/badge';
 import { Sparkles, Building2, Users, BarChart3, Wifi, WifiOff, Plus, TrendingUp, Calendar, FileText, Server, Activity, User } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
 import Header from '@/components/layout/Header';
 import CompanySelector from '@/components/CompanySelector';
+import StrategyCard from '@/components/StrategyCard';
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
+  const router = useRouter();
   const [currentCompanyId, setCurrentCompanyId] = useState('1');
   const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
   const [apiInfo, setApiInfo] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [backendHealth, setBackendHealth] = useState<'unknown' | 'healthy' | 'unhealthy'>('unknown');
+  const [onboardingCheck, setOnboardingCheck] = useState<'checking' | 'complete' | 'incomplete'>('checking');
 
   // Handle hydration
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Check onboarding status and redirect if needed
+  useEffect(() => {
+    if (!mounted || isLoading || !user || onboardingCheck !== 'checking') return;
+
+    const checkOnboardingStatus = async () => {
+      try {
+        console.log('Dashboard: Checking onboarding status for user:', user.email);
+        
+        // Check if user has completed onboarding by checking if they have a company
+        if (!user.company_id) {
+          console.log('Dashboard: User has no company_id, redirecting to onboarding...');
+          setOnboardingCheck('incomplete');
+          router.replace('/onboarding'); // Use replace to avoid history issues
+          return;
+        }
+
+        console.log('Dashboard: User has company_id:', user.company_id, 'onboarding complete');
+        setOnboardingCheck('complete');
+      } catch (error) {
+        console.error('Dashboard: Error checking onboarding status:', error);
+        setOnboardingCheck('complete'); // Default to complete on error to avoid infinite loop
+      }
+    };
+
+    checkOnboardingStatus();
+  }, [mounted, isLoading, user, router, onboardingCheck]);
 
   // Comprehensive backend and API testing
   useEffect(() => {
@@ -93,15 +124,22 @@ export default function DashboardPage() {
     runDiagnostics();
   }, [mounted, isLoading, user]);
 
-  if (isLoading) {
+  if (isLoading || onboardingCheck === 'checking') {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading dashboard...</p>
+          <p className="text-muted-foreground">
+            {isLoading ? 'Loading dashboard...' : 'Checking setup status...'}
+          </p>
         </div>
       </div>
     );
+  }
+
+  // Don't render dashboard if onboarding is incomplete (user will be redirected)
+  if (onboardingCheck === 'incomplete') {
+    return null;
   }
 
   if (!user) {
@@ -241,6 +279,53 @@ export default function DashboardPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Strategy Card - Show strategy information for registered users */}
+          {user?.company_id && (
+            <StrategyCard 
+              companyId={user.company_id} 
+              className="lg:col-span-2" 
+            />
+          )}
+
+          {/* API Integration Guide Card - Only show if user has company setup */}
+          {user?.company_id && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  API Integration
+                </CardTitle>
+                <Server className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="text-2xl font-bold">Ready to Build</div>
+                  <p className="text-xs text-muted-foreground">
+                    Your company profile is set up. Start integrating with our APIs.
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2 text-xs">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span>Authentication configured</span>
+                    </div>
+                    <div className="flex items-center space-x-2 text-xs">
+                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                      <span>Company data available</span>
+                    </div>
+                    <div className="flex items-center space-x-2 text-xs">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      <span>Strategy & Posts APIs ready</span>
+                    </div>
+                  </div>
+                  <div className="pt-2">
+                    <Badge variant="outline" className="text-xs">
+                      API Base: localhost:8000/api/v1
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Getting Started Card */}
           <Card>

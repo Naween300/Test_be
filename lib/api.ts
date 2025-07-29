@@ -143,6 +143,73 @@ export interface OnboardingOptions {
   differentiators: Array<{ value: string; label: string; emoji: string }>;
 }
 
+// Strategy and Content Template Interfaces
+export interface ContentTemplate {
+  id: string;
+  template_key: string;
+  template_name: string;
+  template_emoji?: string;
+  template_description?: string;
+  prompt_content: string;
+  required_onboarding_fields: string[];
+  caption_structure?: string;
+  image_design_notes?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StrategyTemplate {
+  id: string;
+  template_key: string;
+  name: string;
+  description: string;
+  posting_frequency: number;
+  complexity: 'low' | 'medium' | 'high';
+  decision_criteria: Record<string, any>;
+  platform_priority: string[];
+  budget_min: number;
+  budget_max: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StrategyContentMix {
+  id: string;
+  strategy_template_id: string;
+  content_template_id: string;
+  percentage: number;
+  created_at: string;
+  content_template: {
+    template_key: string;
+    template_name: string;
+    template_emoji?: string;
+    template_description?: string;
+    prompt_content?: string;
+  };
+}
+
+export interface CompanyStrategy {
+  id: string;
+  company_id: string;
+  strategy_template_id: string;
+  custom_name?: string;
+  custom_posting_frequency?: number;
+  custom_content_mix: Record<string, any>;
+  is_active: boolean;
+  assigned_at: string;
+  created_at: string;
+  updated_at: string;
+  strategy_template: StrategyTemplate;
+}
+
+export interface StrategySelection {
+  selected_strategy: StrategyTemplate;
+  confidence_score: number;
+  reasoning: string;
+}
+
 class ApiClient {
   getAuthToken(): string | null {
     if (typeof window !== 'undefined') {
@@ -440,6 +507,205 @@ class ApiClient {
   // Health check
   async healthCheck(): Promise<{ status: string }> {
     return this.request('/health');
+  }
+
+  // Strategy and Content Template Methods
+  async getStrategyTemplates(): Promise<{ success: boolean; data: { templates: StrategyTemplate[]; total: number } }> {
+    return this.request('/strategies/templates');
+  }
+
+  async getContentTemplates(): Promise<{ success: boolean; data: { templates: ContentTemplate[]; total: number } }> {
+    return this.request('/strategies/content-templates');
+  }
+
+  async getCompanyStrategy(companyId: string): Promise<{ success: boolean; data: { company_strategy: CompanyStrategy } }> {
+    return this.request(`/strategies/company/${companyId}`);
+  }
+
+  async selectStrategyForCompany(companyId: string, onboardingData?: any): Promise<{ success: boolean; data: StrategySelection }> {
+    return this.request('/strategies/select', {
+      method: 'POST',
+      body: JSON.stringify({
+        company_id: companyId,
+        onboarding_data: onboardingData
+      }),
+    });
+  }
+
+  async getStrategyContentMix(strategyTemplateId: string): Promise<{ success: boolean; data: { content_mix: StrategyContentMix[]; total: number } }> {
+    return this.request(`/strategies/templates/${strategyTemplateId}/content-mix`);
+  }
+
+  async updateCompanyStrategy(companyId: string, updateData: {
+    custom_name?: string;
+    custom_posting_frequency?: number;
+    custom_content_mix?: any;
+    is_active?: boolean;
+  }): Promise<{ success: boolean; data: { message: string } }> {
+    return this.request(`/strategies/company/${companyId}`, {
+      method: 'PUT',
+      body: JSON.stringify(updateData),
+    });
+  }
+
+  async getStrategyHealthCheck(): Promise<{ success: boolean; data: { health_checks: any[] } }> {
+    return this.request('/strategies/health');
+  }
+
+  async assignDefaultStrategy(companyId: string): Promise<{ success: boolean; data: { message: string; assignment_id?: string } }> {
+    return this.request(`/strategies/assign-default/${companyId}`, {
+      method: 'POST',
+    });
+  }
+
+  // Utility function to replace prompt variables with company data
+  replacePromptVariables(promptContent: string, companyData: any, onboardingData: any): string {
+    console.log('=== VARIABLE REPLACEMENT DEBUG ===');
+    console.log('Prompt Content Length:', promptContent?.length);
+    console.log('Company Data:', companyData);
+    console.log('Onboarding Data:', onboardingData);
+    
+    if (!promptContent) {
+      console.log('No prompt content - returning empty');
+      return promptContent;
+    }
+
+    // Even without full onboarding data, we can still use basic company info
+    let processedPrompt = promptContent;
+
+    // Handle different onboarding data structures
+    let step1: any = {};
+    let step2: any = {};
+    let step3: any = {};
+    let step4: any = {};
+    let step5: any = {};
+    let step6: any = {};
+
+    if (onboardingData) {
+      // Handle structured onboarding data with steps
+      if (onboardingData.step1) {
+        step1 = onboardingData.step1 || {};
+        step2 = onboardingData.step2 || {};
+        step3 = onboardingData.step3 || {};
+        step4 = onboardingData.step4 || {};
+        step5 = onboardingData.step5 || {};
+        step6 = onboardingData.step6 || {};
+      } else {
+        // Handle the actual onboarding data structure from the API
+        step1 = onboardingData.businessClassification || {};
+        step2 = onboardingData.offeringDetails || {};
+        step3 = onboardingData.marketIntelligence || {};
+        step4 = onboardingData.goalsBrandIdentity || {};  
+        step5 = onboardingData.brandSetup || {};
+        step6 = onboardingData.optimizationSettings || {};
+      }
+    }
+
+    // Define variable mappings with fallbacks to company data
+    const variableMap: Record<string, string> = {
+      // Company basics - use company data as primary fallback
+      '{business_name}': step1.businessName || companyData.name || companyData.business_name || '',
+      '{company_name}': step1.businessName || companyData.name || companyData.business_name || '',
+      '{brand_name}': step1.businessName || companyData.name || companyData.business_name || '',
+      '{business_category}': step1.businessType || step1.business_type || companyData.business_type || '',
+      '{business_offering}': (() => {
+        // Get business type from multiple possible sources
+        const businessType = step1.businessType || step1.business_type || companyData.business_type || '';
+        
+        // Also check offeringDetails for more specific information
+        const hasProducts = step2.selectedProductTypes?.length > 0;
+        const hasServices = step2.selectedServiceTypes?.length > 0;
+        
+        if (hasProducts && hasServices) {
+          return 'products and services';
+        } else if (hasProducts) {
+          return 'products';
+        } else if (hasServices) {
+          return 'services';
+        } else if (businessType === 'products') {
+          return 'products';
+        } else if (businessType === 'services') {
+          return 'services';
+        } else if (businessType === 'both') {
+          return 'products and services';
+        } else {
+          return 'products and services';
+        }
+      })(),
+      '{industry}': step1.industry || companyData.industry || '',
+      '{location_type}': step1.locationType || step1.location_type || companyData.location_type || '',
+      '{location_details}': step1.location || step1.location_details || companyData.location || 'online presence',
+      '{business_age}': step6.businessAge || step6.business_age || 'established',
+
+      // Customer information with defaults
+      '{customer_type}': step3.customerType || step3.customer_type || 'businesses and consumers',
+      '{ideal_customers}': step3.selectedIdealCustomers?.join(', ') || step3.ideal_customers?.join(', ') || 'our target customers',
+      '{target_audience}': step3.selectedIdealCustomers?.join(', ') || step3.ideal_customers?.join(', ') || 'our target audience',
+
+      // Brand personality and differentiation with defaults
+      '{brand_personality}': step4.selectedPersonality?.join(', ') || step4.brand_personality?.join(', ') || 'professional and friendly',
+      '{differentiators}': step4.selectedDifferentiators?.join(', ') || step4.differentiators?.join(', ') || 'quality service and expertise',
+      '{unique_selling_points}': step4.selectedDifferentiators?.join(', ') || step4.differentiators?.join(', ') || 'quality service and expertise',
+      '{main_goal}': step4.mainGoal || step4.main_goal || 'building strong customer relationships',
+
+      // Brand colors and contact
+      '{brandColors.primary}': step5.primaryColor || step5.primary_color || companyData.primary_color || '',
+      '{brandColors.secondary}': step5.secondaryColor || step5.secondary_color || companyData.secondary_color || '',
+      '{logo}': companyData.logo_url || step5.logo || '[Your Company Logo]',
+      '{website}': step5.website || companyData.website || '',
+      '{phone}': step5.phone || companyData.phone || '',
+      '{social_handles}': step5.socialHandles || step5.social_handles || companyData.social_handles || '',
+
+      // Content topics and challenges
+      '{content_topics}': step3.selectedContentTopics?.join(', ') || step3.content_topics?.join(', ') || '',
+      '{customer_challenge}': step3.customerChallenge || step3.customer_challenge || '',
+
+      // Product/Service specifics
+      '{product_types}': step2.selectedProductTypes?.join(', ') || step2.product_types?.join(', ') || '',
+      '{service_types}': step2.selectedServiceTypes?.join(', ') || step2.service_types?.join(', ') || '',
+      '{price_range}': step2.productPriceRange || step2.servicePriceRange || step2.price_range || '',
+
+      // Team and budget
+      '{team_size}': step6.teamSize || step6.team_size || '',
+      '{budget}': step6.budget?.toString() || step6.monthly_budget?.toString() || '',
+      '{project_timeline}': step6.projectTimeline || step6.project_timeline || '',
+      '{results_timeline}': step6.resultsTimeline || step6.results_timeline || '',
+
+      // Additional common variables
+      '{company_name}': step1.businessName || companyData.name || '',
+      '{brand_name}': step1.businessName || companyData.name || '',
+      '{target_audience}': step3.selectedIdealCustomers?.join(', ') || step3.ideal_customers?.join(', ') || '',
+      '{unique_selling_points}': step4.selectedDifferentiators?.join(', ') || step4.differentiators?.join(', ') || '',
+      '{primary_color}': step5.primaryColor || step5.primary_color || '',
+      '{secondary_color}': step5.secondaryColor || step5.secondary_color || ''
+    };
+
+    // Replace all variables
+    console.log('Variable Map:', variableMap);
+    console.log('Processing prompt of length:', processedPrompt.length);
+    
+    Object.entries(variableMap).forEach(([variable, value]) => {
+      console.log(`Checking variable ${variable} with value: "${value}"`);
+      if (value) {
+        const regex = new RegExp(variable.replace(/[{}]/g, '\\$&'), 'g');
+        const beforeCount = (processedPrompt.match(regex) || []).length;
+        console.log(`Found ${beforeCount} instances of ${variable} in prompt`);
+        
+        processedPrompt = processedPrompt.replace(regex, value);
+        const afterCount = (processedPrompt.match(regex) || []).length;
+        
+        if (beforeCount > afterCount) {
+          console.log(`✅ Replaced ${beforeCount} instances of ${variable} with "${value}"`);
+        } else if (beforeCount > 0) {
+          console.log(`❌ Failed to replace ${variable} (found ${beforeCount}, still ${afterCount})`);
+        }
+      } else {
+        console.log(`⚠️ No value for ${variable}`);
+      }
+    });
+
+    console.log('=== REPLACEMENT COMPLETE ===');
+    return processedPrompt;
   }
 }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-// Define protected routes
+// Define protected routes that require authentication
 const protectedRoutes = [
   '/dashboard',
   '/company/profile',
@@ -9,7 +9,7 @@ const protectedRoutes = [
   '/onboarding',
 ];
 
-// Define public routes that should redirect to dashboard if authenticated
+// Define public routes that should redirect to appropriate page if authenticated
 const authRoutes = [
   '/auth/login',
   '/auth/register',
@@ -28,14 +28,13 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check if the user has an auth token
+  // Check if the user has an auth token (check both cookies and headers)
   const authToken = request.cookies.get('auth_token')?.value || 
                    request.headers.get('authorization')?.replace('Bearer ', '');
   
-  // Also check for token in request headers or localStorage (will be handled by client-side)
   const isAuthenticated = !!authToken;
 
-  // Handle protected routes
+  // Handle protected routes - redirect to login if not authenticated
   const isProtectedRoute = protectedRoutes.some(route => 
     pathname.startsWith(route)
   );
@@ -52,6 +51,7 @@ export function middleware(request: NextRequest) {
   );
   
   if (isAuthRoute && isAuthenticated) {
+    // For now, redirect to dashboard - the dashboard will handle onboarding check
     const dashboardUrl = new URL('/dashboard', request.url);
     return NextResponse.redirect(dashboardUrl);
   }

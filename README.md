@@ -1,6 +1,6 @@
-# BissWise - AI-Powered Content Generation Platform
+# BissWise - AI-Powered Social Media Management Platform
 
-A modern web application for AI-powered content generation and business intelligence.
+A comprehensive social media management platform with AI-powered content generation, strategy mapping, and business intelligence.
 
 ## Environment Configuration
 
@@ -47,37 +47,164 @@ cp env.example .env.local
 
 ## Features
 
-- **AI-Powered Content Generation** - Generate intelligent content for your business
-- **Business Intelligence** - Get insights and competitive analysis
-- **User Management** - Secure authentication and user profiles
-- **Company Onboarding** - Multi-step setup process for businesses
-- **Responsive Design** - Works on desktop and mobile devices
-- **Dark/Light Theme** - Toggle between themes
+### Authentication & User Management
+- **Multi-tenant Architecture**: Support for multiple companies per user
+- **Role-based Access Control**: Owner, Admin, Editor, User roles
+- **Secure Authentication**: Powered by Clerk with social logins
+- **Comprehensive Onboarding**: Multi-step company setup with business classification and strategy mapping
 
-## Tech Stack
+### Strategy & Content Management
+- **AI Strategy Mapping**: Automated strategy assignment based on company profile and onboarding data
+- **Content Template System**: Pre-built content templates with personalized prompts
+- **Dynamic Variable Replacement**: Smart replacement of template variables with actual company data
+- **Strategy Dashboard**: Visual display of assigned strategies and content templates
+- **Prompt Preview**: Real-time preview of personalized content generation prompts
 
-- **Frontend**: Next.js 15, React 18, TypeScript
-- **Styling**: Tailwind CSS, shadcn/ui components
-- **Icons**: Lucide React
-- **State Management**: React hooks
-- **Authentication**: NextAuth.js (configurable)
+### Social Media Management
+- **Multi-platform Support**: Create and schedule posts for LinkedIn, Facebook, Instagram, Twitter
+- **Content Calendar**: Visual calendar interface for content planning
+- **Media Library**: Upload and manage images, videos, and other media
+- **Hashtag Management**: Smart hashtag suggestions and management
+
+### Analytics & Insights
+- **Performance Tracking**: Monitor engagement, reach, and growth metrics
+- **Competitor Analysis**: Track and analyze competitor performance
+- **Custom Reports**: Generate detailed analytics reports
+- **Goal Tracking**: Set and monitor social media goals
+
+### AI-Powered Features
+- **Content Suggestions**: AI-generated post ideas and content
+- **Personalized Prompts**: Context-aware content generation prompts based on company data
+- **Optimal Timing**: AI-recommended posting times
+- **Hashtag Optimization**: Smart hashtag recommendations
+- **Performance Predictions**: Predict post performance before publishing
+
+## Architecture
+
+BissWise follows a modern, scalable architecture with clear separation of concerns:
+
+### Frontend (bisswise-fe)
+- **Framework**: Next.js 14 with TypeScript and Tailwind CSS
+- **UI Components**: shadcn/ui for consistent, accessible components
+- **State Management**: React state with custom hooks
+- **Authentication**: Clerk for secure user management
+- **API Integration**: Comprehensive API client with error handling
+- **Theme**: Dark/light mode support with next-themes
+- **Focus**: Lightweight UI layer optimized for user experience
+
+### Backend (bisswise-be)
+- **Framework**: FastAPI with Python for heavy processing
+- **Database**: Supabase (PostgreSQL) with Row Level Security
+- **AI Integration**: OpenAI GPT models for content generation
+- **Focus**: Heavy computational tasks, AI processing, and data management
+
+### Key Components
+- **Strategy System**: Automated mapping of business profiles to content strategies
+- **Variable Replacement Engine**: Dynamic personalization of content templates
+- **Dashboard Integration**: Real-time strategy and template visualization
+- **Onboarding Pipeline**: Multi-step company setup with data collection
 
 ## Project Structure
 
 ```
+bisswise-fe/
 ├── app/                    # Next.js app directory
+│   ├── dashboard/         # Main dashboard page
+│   ├── onboarding/        # Multi-step onboarding flow
 │   ├── auth/              # Authentication pages
-│   ├── components/        # App-specific components
-│   ├── onboarding/        # Onboarding flow
-│   └── layout.tsx         # Root layout
+│   └── layout.tsx         # Root layout with theme provider
 ├── components/            # Reusable UI components
 │   ├── ui/               # shadcn/ui components
-│   └── onboarding/       # Onboarding components
+│   ├── layout/           # Header, navbar, footer components
+│   ├── onboarding/       # Onboarding-specific components
+│   ├── theme/            # Theme provider and toggle
+│   └── StrategyCard.tsx  # Strategy display component
 ├── lib/                  # Utility functions and config
+│   ├── api.ts            # API client with strategy endpoints
+│   ├── utils.ts          # Utility functions
+│   └── config.ts         # App configuration
 ├── hooks/                # Custom React hooks
-└── docs/                 # Documentation
+└── docs/                 # Comprehensive documentation
+    ├── ARCHITECTURE_GUIDE.md
+    ├── DATABASE_SCHEMA.md
+    ├── LAYOUT_COMPONENTS.md
+    ├── COMPANY_PROFILE.md
+    └── Strategy_Mapping.md
 ```
 
-## Customization
+## Recent Implementation
 
-The application name and branding can be easily customized by setting the environment variables in your `.env.local` file. The configuration is centralized in `lib/config.ts` and used throughout the application. 
+### Strategy System Integration
+Implemented comprehensive strategy mapping system with:
+- **API Integration**: Full CRUD operations for strategies and content templates
+- **Dashboard Visualization**: StrategyCard component with real-time data
+- **Variable Replacement**: 30+ variable mappings for personalized prompts
+- **Error Handling**: Robust error handling with user-friendly messages
+
+### Key Files Modified
+- `lib/api.ts`: Added strategy and content template API methods
+- `components/StrategyCard.tsx`: Created comprehensive strategy display component
+- `app/dashboard/page.tsx`: Integrated strategy cards with onboarding flow fixes
+- Multiple component fixes for HTML validation and hydration issues
+
+### Database Integration
+- Connected to Supabase backend with Row Level Security policies
+- Fixed RLS policies for proper data access
+- Implemented comprehensive error handling for missing data scenarios
+
+## Environment Setup
+
+Create a `.env.local` file with the following variables:
+
+```env
+# Clerk Authentication
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+NEXT_PUBLIC_CLERK_SIGN_IN_URL=/auth/login
+NEXT_PUBLIC_CLERK_SIGN_UP_URL=/auth/register
+NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
+NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding
+
+# API Configuration
+NEXT_PUBLIC_API_URL=http://localhost:8000
+
+# App Configuration
+NEXT_PUBLIC_APP_NAME=BissWise
+NEXT_PUBLIC_APP_DESCRIPTION=AI-Powered Social Media Management
+NEXT_PUBLIC_APP_URL=https://bisswise.com
+```
+
+## Development
+
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
+
+2. **Set up environment variables**:
+   ```bash
+   cp .env.example .env.local
+   # Edit .env.local with your configuration
+   ```
+
+3. **Run development server**:
+   ```bash
+   npm run dev
+   ```
+
+4. **Build for production**:
+   ```bash
+   npm run build
+   npm start
+   ```
+
+## Key Features Implemented
+
+- ✅ **Onboarding Flow**: Complete multi-step business setup
+- ✅ **Strategy Mapping**: Automated strategy assignment based on company data
+- ✅ **Dashboard Integration**: Strategy cards with real-time data visualization
+- ✅ **Variable Replacement**: Dynamic personalization of content templates
+- ✅ **Prompt Preview**: Real-time preview of personalized prompts
+- ✅ **Error Handling**: Comprehensive error handling and user feedback
+- ✅ **Theme Support**: Dark/light mode with system preference detection
+- ✅ **Responsive Design**: Mobile-optimized interface 

@@ -111,9 +111,9 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/onboarding">
+            <Link href="/auth/login">
               <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
-                Start Company Setup
+                Get Started
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
             </Link>
@@ -336,16 +336,16 @@ export default function HomePage() {
               and drive real business results.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/onboarding">
+              <Link href="/auth/login">
                 <Button size="lg" className="bg-white text-gray-900 hover:bg-gray-100">
                   <Building2 className="w-5 h-5 mr-2" />
-                  Start Company Setup
+                  Sign In
                 </Button>
               </Link>
               <Link href="/auth/register">
                 <Button size="lg" className="bg-white text-gray-900 hover:bg-gray-100 border-2 border-white">
                   <Users className="w-5 h-5 mr-2" />
-                  Join as User
+                  Create Account
                 </Button>
               </Link>
             </div>

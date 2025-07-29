@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -57,9 +57,20 @@ export default function OptimizationSettings({ onNext, onPrevious, data, loading
   const [teamSize, setTeamSize] = useState(data?.teamSize || '');
   const [businessAge, setBusinessAge] = useState(data?.businessAge || '');
   const [projectTimeline, setProjectTimeline] = useState(data?.projectTimeline || '');
-  const [budget, setBudget] = useState(data?.budget || [25]);
+  const [budget, setBudget] = useState(() => {
+    if (data?.budget) {
+      // Ensure budget is always an array
+      return Array.isArray(data.budget) ? data.budget : [data.budget];
+    }
+    return [25];
+  });
   const [resultsTimeline, setResultsTimeline] = useState(data?.resultsTimeline || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const getBudgetLabel = (value: number) => {
     const range = budgetRanges.find(r => r.value === value);
@@ -75,7 +86,7 @@ export default function OptimizationSettings({ onNext, onPrevious, data, loading
       teamSize,
       businessAge,
       projectTimeline,
-      budget: budget[0],
+      budget: Array.isArray(budget) ? budget[0] : budget,
       resultsTimeline
     };
 
@@ -211,15 +222,19 @@ export default function OptimizationSettings({ onNext, onPrevious, data, loading
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Budget Range:</span>
-                <span className="text-lg font-bold text-primary">{getBudgetLabel(budget[0])}</span>
+                <span className="text-lg font-bold text-primary">{getBudgetLabel(Array.isArray(budget) ? budget[0] : budget)}</span>
               </div>
-              <Slider
-                value={budget}
-                onValueChange={setBudget}
-                max={100}
-                step={25}
-                className="w-full"
-              />
+              {mounted ? (
+                <Slider
+                  value={Array.isArray(budget) ? budget : [budget]}
+                  onValueChange={(value) => setBudget(Array.isArray(value) ? value : [value])}
+                  max={100}
+                  step={25}
+                  className="w-full"
+                />
+              ) : (
+                <div className="w-full h-6 bg-muted rounded-full animate-pulse" />
+              )}
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>$0</span>
                 <span>$100</span>

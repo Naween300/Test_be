@@ -93,13 +93,13 @@ export default function GoalsBrandIdentity({ onNext, onPrevious, data }: GoalsBr
   };
 
   const addToRanking = (goal: any) => {
-    if (goalRankings.length < 3 && !goalRankings.find(item => item.value === goal.value)) {
+    if (goalRankings.length < 3 && !goalRankings.find((item: any) => item.value === goal.value)) {
       setGoalRankings([...goalRankings, goal]);
     }
   };
 
   const removeFromRanking = (goalValue: string) => {
-    setGoalRankings(goalRankings.filter(item => item.value !== goalValue));
+    setGoalRankings(goalRankings.filter((item: any) => item.value !== goalValue));
   };
 
   const handleNext = () => {
@@ -127,7 +127,7 @@ export default function GoalsBrandIdentity({ onNext, onPrevious, data }: GoalsBr
         {/* Available Goals */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
           {businessGoals.map((goal) => {
-            const isSelected = goalRankings.find(item => item.value === goal.value);
+            const isSelected = goalRankings.find((item: any) => item.value === goal.value);
             return (
               <Card
                 key={goal.value}

@@ -50,7 +50,14 @@ export default function Header({
     return (
       <Link href={backHref} className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="w-5 h-5" />
-        {renderLogo()}
+        <div className="flex items-center space-x-2">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <Sparkles className="w-5 h-5 text-primary-foreground" />
+          </div>
+          <span className="text-xl font-semibold text-foreground">
+            {config.app.name}
+          </span>
+        </div>
       </Link>
     );
   };

@@ -54,7 +54,7 @@ export default function BrandSetup({ onNext, onPrevious, data }: BrandSetupProps
   };
 
   const updateSocialActivity = (platform: string, level: number) => {
-    setSocialActivity(prev => ({
+    setSocialActivity((prev: any) => ({
       ...prev,
       [platform]: level
     }));

@@ -33,8 +33,8 @@ export default function LoginPage() {
       console.log('Login response:', response);
       
       // Always redirect to dashboard after successful login
-      console.log('Redirecting to dashboard...');
-      router.push('/dashboard');
+      console.log('Login successful, redirecting...');
+      router.replace('/dashboard');
       
     } catch (err: any) {
       console.error('Login error:', err);
@@ -68,9 +68,9 @@ export default function LoginPage() {
             <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center mx-auto mb-4">
               <Sparkles className="w-6 h-6 text-primary-foreground" />
             </div>
-            <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
+            <CardTitle className="text-2xl font-bold">Welcome to {config.app.name}</CardTitle>
             <CardDescription>
-              Sign in to your {config.app.name} account
+              Sign in to get started. New users will be guided through setup after signing in.
             </CardDescription>
           </CardHeader>
 
@@ -137,7 +137,14 @@ export default function LoginPage() {
                 className="w-full"
                 size="lg"
               >
-                {isLoading ? 'Signing in...' : 'Sign in'}
+                {isLoading ? (
+                  <div className="flex items-center">
+                    <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2"></div>
+                    Signing in...
+                  </div>
+                ) : (
+                  'Sign in'
+                )}
               </Button>
             </form>
 
@@ -152,18 +159,14 @@ export default function LoginPage() {
               <p className="text-muted-foreground text-sm mb-4">
                 Don&apos;t have an account?
               </p>
-              <div className="space-y-2">
-                <Link href="/auth/register">
-                  <Button variant="outline" className="w-full">
-                    Create user account
-                  </Button>
-                </Link>
-                <Link href="/onboarding">
-                  <Button variant="outline" className="w-full">
-                    Company setup
-                  </Button>
-                </Link>
-              </div>
+              <Link href="/auth/register">
+                <Button variant="outline" className="w-full">
+                  Create Account
+                </Button>
+              </Link>
+              <p className="text-muted-foreground text-xs mt-3">
+                After signing in, you&apos;ll be guided through company setup if needed.
+              </p>
             </div>
           </CardContent>
         </Card>

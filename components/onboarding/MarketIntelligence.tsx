@@ -216,7 +216,7 @@ export default function MarketIntelligence({ onNext, onPrevious, data }: MarketI
       <div>
         <h4 className="text-lg font-medium mb-3">Who are your main competitors? (optional)</h4>
         <div className="space-y-4">
-          {competitors.map((competitor, index) => (
+          {competitors.map((competitor: any, index: number) => (
             <div key={index} className="grid md:grid-cols-2 gap-4">
               <div>
                 <Label className="text-sm font-medium">Competitor {index + 1} Facebook/Instagram</Label>
