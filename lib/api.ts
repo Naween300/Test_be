@@ -210,6 +210,44 @@ export interface StrategySelection {
   reasoning: string;
 }
 
+// Content Generation interfaces
+export interface ContentGenerationRequest {
+  company_id: string;
+  template_id: string;
+  template_key: string;
+  platform?: string;
+  custom_instructions?: string;
+  include_image?: boolean;
+}
+
+export interface GeneratedContent {
+  caption: string;
+  hashtags: string[];
+  image_description?: string;
+  image_url?: string;
+  platform: string;
+  content_type: string;
+  generation_metadata?: Record<string, any>;
+}
+
+export interface ContentGenerationResponse {
+  id?: string;
+  generated_content: GeneratedContent;
+  generation_time_ms: number;
+  status: string;
+  error_message?: string;
+}
+
+export interface GenerationHistoryItem {
+  id: string;
+  template_key: string;
+  generated_content: GeneratedContent;
+  created_at: string;
+  generation_time_ms: number;
+  status: string;
+  prompt_used?: string;
+}
+
 class ApiClient {
   getAuthToken(): string | null {
     if (typeof window !== 'undefined') {
@@ -278,11 +316,29 @@ class ApiClient {
         
         // Handle different error response formats
         if (errorData.detail) {
-          errorMessage = errorData.detail;
+          // If detail is an array (FastAPI validation errors)
+          if (Array.isArray(errorData.detail)) {
+            errorMessage = errorData.detail.map(err => 
+              typeof err === 'object' ? 
+                `${err.loc ? err.loc.join('.') + ': ' : ''}${err.msg || err.message || JSON.stringify(err)}` : 
+                String(err)
+            ).join('; ');
+          } else {
+            errorMessage = String(errorData.detail);
+          }
         } else if (errorData.message) {
           errorMessage = errorData.message;
         } else if (errorData.error) {
           errorMessage = errorData.error;
+        } else {
+          // If the entire error response is an array
+          if (Array.isArray(errorData)) {
+            errorMessage = errorData.map(err => 
+              typeof err === 'object' ? JSON.stringify(err) : String(err)
+            ).join('; ');
+          } else {
+            errorMessage = JSON.stringify(errorData);
+          }
         }
       } catch (e) {
         // If we can't parse JSON, use status text
@@ -298,6 +354,8 @@ class ApiClient {
         throw new Error('Access denied. Please check your permissions.');
       } else if (response.status === 404) {
         throw new Error('Endpoint not found. Please check your configuration.');
+      } else if (response.status === 422) {
+        throw new Error(`Validation Error: ${errorMessage}`);
       } else if (response.status >= 500) {
         throw new Error(`Server error (${response.status}). Please check if your backend is running on localhost:8000 and try again.`);
       }
@@ -706,6 +764,81 @@ class ApiClient {
 
     console.log('=== REPLACEMENT COMPLETE ===');
     return processedPrompt;
+  }
+
+  // Content Generation Methods
+  async generateContent(request: ContentGenerationRequest): Promise<ContentGenerationResponse> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: ContentGenerationResponse;
+      }>('/ai/generate-content', {
+        method: 'POST',
+        body: JSON.stringify({
+          company_id: request.company_id,
+          template_id: request.template_id,
+          template_key: request.template_key,
+          platform: request.platform || 'facebook',
+          custom_instructions: request.custom_instructions,
+          include_image: request.include_image ?? true
+        })
+      });
+
+      if (response.success) {
+        return response.data;
+      } else {
+        throw new Error('Content generation failed');
+      }
+    } catch (error) {
+      console.error('Error generating content:', error);
+      throw error;
+    }
+  }
+
+  async getGenerationHistory(companyId: string, limit: number = 10): Promise<GenerationHistoryItem[]> {
+    console.log('API: Fetching generation history for company:', companyId);
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: {
+          history: GenerationHistoryItem[];
+          total: number;
+        };
+      }>(`/ai/generation-history/${companyId}?limit=${limit}`);
+
+      if (response.success) {
+        return response.data.history;
+      } else {
+        throw new Error('Failed to get generation history');
+      }
+    } catch (error) {
+      console.error('Error getting generation history:', error);
+      return [];
+    }
+  }
+
+  async testContentGeneration(prompt: string, platform: string = 'facebook'): Promise<GeneratedContent> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: {
+          generated_content: GeneratedContent;
+          prompt_used: string;
+          platform: string;
+        };
+      }>(`/ai/test-content-generation?prompt=${encodeURIComponent(prompt)}&platform=${platform}`, {
+        method: 'POST'
+      });
+
+      if (response.success) {
+        return response.data.generated_content;
+      } else {
+        throw new Error('Test content generation failed');
+      }
+    } catch (error) {
+      console.error('Error testing content generation:', error);
+      throw error;
+    }
   }
 }
 

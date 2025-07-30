@@ -12,6 +12,7 @@ import { apiClient } from '@/lib/api';
 import Header from '@/components/layout/Header';
 import CompanySelector from '@/components/CompanySelector';
 import StrategyCard from '@/components/StrategyCard';
+import { GeneratedContentCard } from '@/components/GeneratedContentCard';
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
@@ -285,6 +286,14 @@ export default function DashboardPage() {
             <StrategyCard 
               companyId={user.company_id} 
               className="lg:col-span-2" 
+            />
+          )}
+
+          {/* Generated Content Card - Show generated posts history */}
+          {user?.company_id && (
+            <GeneratedContentCard 
+              companyId={user.company_id} 
+              className="lg:col-span-1" 
             />
           )}
 

@@ -18,10 +18,33 @@ import {
   Settings,
   ChevronRight,
   Sparkles,
-  Eye
+  Eye,
+  Wand2
 } from 'lucide-react';
-import { apiClient, CompanyStrategy, StrategyContentMix, OnboardingData } from '@/lib/api';
+import { apiClient, CompanyStrategy, StrategyContentMix, OnboardingData, ContentGenerationRequest, ContentGenerationResponse } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import dynamic from 'next/dynamic';
+import { SafeContentGenerationModal } from '@/components/SafeContentGenerationModal';
+import { toast } from 'sonner';
+
+// Dynamic import to prevent SSR issues and chunk loading errors
+const ContentGenerationModal = dynamic(
+  () => import('@/components/ContentGenerationModal').then(mod => ({ default: mod.ContentGenerationModal })),
+  { 
+    ssr: false,
+    loading: () => (
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-7 px-2 text-xs opacity-50"
+        disabled
+      >
+        <Sparkles className="w-3 h-3 mr-1" />
+        Loading...
+      </Button>
+    )
+  }
+);
 
 interface StrategyCardProps {
   companyId?: string;
@@ -40,6 +63,9 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [generatingItems, setGeneratingItems] = useState<Set<string>>(new Set());
+  const [generatedContent, setGeneratedContent] = useState<ContentGenerationResponse | null>(null);
+  const [showGeneratedContent, setShowGeneratedContent] = useState(false);
 
   const currentCompanyId = companyId || user?.company_id;
 
@@ -255,6 +281,78 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
     }
   };
 
+  const handleDirectGenerate = async (item: any) => {
+    if (!user || !user.id || !currentCompanyId) {
+      toast.error('Please make sure you are logged in');
+      return;
+    }
+
+    // Debug the actual data structure
+    console.log('Full item data:', item);
+    console.log('Template ID options:', {
+      contentTemplateId: item.content_template?.id,
+      content_template_id: item.content_template_id,
+      templateId: item.template_id,
+      id: item.id
+    });
+    console.log('Template Key options:', {
+      contentTemplateKey: item.content_template?.template_key,
+      templateKey: item.template_key,
+      itemTemplateKey: item.template_key
+    });
+
+    // Try different possible locations for template data - based on StrategyContentMix interface
+    const templateId = item.content_template_id || item.content_template?.id || item.template_id || item.id;
+    const templateKey = item.content_template?.template_key || item.template_key;
+    
+    console.log('Selected values:', { templateId, templateKey });
+
+    if (!templateId || !templateKey) {
+      toast.error(`Template data is incomplete. Missing: ${!templateId ? 'ID' : ''} ${!templateKey ? 'Key' : ''}. Please refresh the page and try again.`);
+      return;
+    }
+
+    // Add to generating set
+    setGeneratingItems(prev => new Set(prev).add(templateId));
+
+    try {
+      const request: ContentGenerationRequest = {
+        company_id: currentCompanyId,
+        template_id: templateId,
+        template_key: templateKey,
+        platform: 'facebook', // Default platform
+        include_image: true
+      };
+
+      const response = await apiClient.generateContent(request);
+      
+      if (response.status === 'success') {
+        toast.success('Content generated successfully!', {
+          description: `Generated in ${response.generation_time_ms}ms`
+        });
+        
+        // Store the generated content and show modal
+        setGeneratedContent(response);
+        setShowGeneratedContent(true);
+        console.log('Generated content:', response.generated_content);
+      } else {
+        throw new Error(response.error_message || 'Generation failed');
+      }
+    } catch (error) {
+      console.error('Content generation error:', error);
+      toast.error('Failed to generate content', {
+        description: error instanceof Error ? error.message : 'Please try again'
+      });
+    } finally {
+      // Remove from generating set
+      setGeneratingItems(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(templateId);
+        return newSet;
+      });
+    }
+  };
+
   if (!strategy) {
     return (
       <Card className={`${className} border-yellow-200`}>
@@ -388,7 +486,16 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                 .filter(item => item.percentage > 0)
                 .sort((a, b) => b.percentage - a.percentage)
                 .slice(0, 4) // Show top 4
-                .map((item) => (
+                .map((item) => {
+                  // Debug logging
+                  console.log('Content mix item:', item);
+                  console.log('Template ID:', item.content_template?.id);
+                  console.log('Template Key options:', {
+                    fromTemplate: item.content_template?.template_key,
+                    fromItem: item.template_key
+                  });
+                  
+                  return (
                 <div key={item.id} className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Dialog>
@@ -461,16 +568,50 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                               This content type represents <strong>{item.percentage}%</strong> of your content strategy mix.
                             </p>
                           </div>
+                          
+                          {/* Generate Content Section */}
+                          <div className="border-t pt-4">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h4 className="font-medium text-sm">Ready to Generate Content</h4>
+                                <p className="text-xs text-muted-foreground">
+                                  Create AI-powered content using this personalized prompt
+                                </p>
+                              </div>
+                              <Button 
+                                className="h-9 px-4"
+                                onClick={() => handleDirectGenerate(item)}
+                                disabled={generatingItems.has(item.content_template.id)}
+                              >
+                                {generatingItems.has(item.content_template.id) ? (
+                                  <>
+                                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                                    Generating...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Sparkles className="w-4 h-4 mr-2" />
+                                    Generate Content
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          </div>
                         </div>
                       </DialogContent>
                     </Dialog>
-                    <span className="text-sm text-muted-foreground">
-                      {item.percentage}%
-                    </span>
+                    
+                    {/* Actions - Just show percentage */}
+                    <div className="flex items-center">
+                      <span className="text-sm text-muted-foreground">
+                        {item.percentage}%
+                      </span>
+                    </div>
                   </div>
                   <Progress value={item.percentage} className="h-2" />
                 </div>
-              ))}
+                  );
+                })}
               
               {contentMix.filter(item => item.percentage > 0).length > 4 && (
                 <Button variant="ghost" size="sm" className="w-full mt-2">
@@ -500,6 +641,99 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
           Strategy assigned on {new Date(strategy.assigned_at).toLocaleDateString()}
         </div>
       </CardContent>
+
+      {/* Generated Content Modal */}
+      <Dialog open={showGeneratedContent} onOpenChange={setShowGeneratedContent}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              Generated Content
+            </DialogTitle>
+            <DialogDescription>
+              AI-generated content ready for your social media
+            </DialogDescription>
+          </DialogHeader>
+          
+          {generatedContent && (
+            <div className="space-y-6">
+              {/* Generation Info */}
+              <div className="flex items-center justify-between text-sm text-muted-foreground bg-muted/30 p-3 rounded-lg">
+                <span>Generated in {generatedContent.generation_time_ms}ms</span>
+                <span className="capitalize">{generatedContent.generated_content.platform}</span>
+              </div>
+
+              {/* Caption */}
+              <div className="space-y-2">
+                <h4 className="font-medium flex items-center gap-2">
+                  <Eye className="w-4 h-4" />
+                  Caption
+                </h4>
+                <div className="bg-muted/30 p-4 rounded-lg">
+                  <p className="text-sm leading-relaxed">
+                    {generatedContent.generated_content.caption}
+                  </p>
+                </div>
+              </div>
+
+              {/* Hashtags */}
+              {generatedContent.generated_content.hashtags.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="font-medium">Hashtags</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {generatedContent.generated_content.hashtags.map((hashtag, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        #{hashtag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Image Description */}
+              {generatedContent.generated_content.image_description && (
+                <div className="space-y-2">
+                  <h4 className="font-medium">Image Description</h4>
+                  <div className="bg-muted/30 p-4 rounded-lg">
+                    <p className="text-sm text-muted-foreground">
+                      {generatedContent.generated_content.image_description}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Content Type */}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Content Type:</span>
+                <Badge variant="outline" className="capitalize">
+                  {generatedContent.generated_content.content_type}
+                </Badge>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-4">
+                <Button 
+                  onClick={() => {
+                    navigator.clipboard.writeText(
+                      `${generatedContent.generated_content.caption}\n\n${generatedContent.generated_content.hashtags.map(h => `#${h}`).join(' ')}`
+                    );
+                    toast.success('Content copied to clipboard!');
+                  }}
+                  className="flex-1"
+                >
+                  Copy Content
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowGeneratedContent(false)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
