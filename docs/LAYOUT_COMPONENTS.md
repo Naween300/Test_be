@@ -16,7 +16,13 @@ components/
 │   ├── Header.tsx          # Reusable header with variants
 │   ├── Navbar.tsx          # Navigation bar component
 │   ├── Footer.tsx          # Footer component
+│   ├── dashboard-layout.tsx # Dashboard wrapper layout
 │   └── index.ts           # Layout exports
+├── content-editor/         # AI Content Editor Components
+│   ├── content-canvas.tsx  # Interactive canvas with zoom/pan
+│   ├── ai-chat.tsx        # Real-time AI chat interface
+│   ├── left-sidebar.tsx   # Templates and tools sidebar
+│   └── right-sidebar.tsx  # Properties and settings sidebar
 ├── theme/
 │   ├── ThemeProvider.tsx   # Consolidated theme provider
 │   ├── ThemeToggle.tsx     # Simple sun/moon toggle
@@ -213,6 +219,103 @@ The theme system is configured with:
 - **Storage**: Uses localStorage for persistence
 - **Transitions**: Disabled on theme change for better UX
 
+## AI Content Editor Components
+
+### ContentCanvas
+**Location:** `components/content-editor/content-canvas.tsx`
+
+The main interactive canvas component with advanced zoom/pan controls:
+
+**Features:**
+- **Advanced Zoom System**: Mouse wheel zoom with 0.95/1.05 sensitivity factors for stability
+- **Pan Controls**: Drag-to-pan functionality with smooth transitions  
+- **Touch Support**: Pinch-to-zoom and multi-touch gestures for mobile devices
+- **Auto-fit Algorithm**: Smart content sizing with 80% padding factor and 60-150% zoom range
+- **Facebook-style Layout**: Caption-first design matching real social media platforms
+- **Unified Editing**: Combined caption/hashtag editing with auto-extraction
+- **Platform Support**: Optimized layouts for Facebook, Instagram, Twitter, LinkedIn
+
+**Props:**
+```tsx
+interface ContentCanvasProps {
+  content: GeneratedContent;
+  onContentUpdate: (updates: Partial<GeneratedContent>) => void;
+  isLoading: boolean;
+}
+```
+
+**Usage:**
+```tsx
+import { ContentCanvas } from '@/components/content-editor/content-canvas';
+
+<ContentCanvas 
+  content={currentContent}
+  onContentUpdate={handleContentUpdate}
+  isLoading={isLoading}
+/>
+```
+
+### AIChat
+**Location:** `components/content-editor/ai-chat.tsx`
+
+Compact AI chat interface for real-time content modification:
+
+**Features:**
+- **Compact Design**: Reduced height (~100px) for optimal screen usage
+- **Quick Prompts**: Pre-built prompt buttons with theme-aware colors
+- **Single-line Input**: Expandable textarea that grows with content
+- **Loading States**: Visual feedback during AI processing
+- **Theme Integration**: Full dark/light mode support
+
+**Props:**
+```tsx
+interface AIChatProps {
+  onSendMessage: (message: string, type?: string) => void;
+  isLoading: boolean;
+}
+```
+
+### LeftSidebar
+**Location:** `components/content-editor/left-sidebar.tsx`
+
+Template selection and tools sidebar:
+
+**Features:**
+- **Template Categories**: Business, Engagement, Promotional, Seasonal templates
+- **Template Previews**: Visual previews with descriptions
+- **Popular Templates**: Highlighted popular content templates
+- **Independent Scrolling**: ScrollArea for isolated sidebar scrolling
+- **Coming Soon Sections**: Elements and Text styling sections
+
+**Props:**
+```tsx
+interface LeftSidebarProps {
+  selectedTemplate: string | null;
+  onTemplateSelect: (template: string) => void;
+  onGenerateFromTemplate: (template: string) => void;
+}
+```
+
+### RightSidebar
+**Location:** `components/content-editor/right-sidebar.tsx`
+
+Properties and settings panel:
+
+**Features:**
+- **Content Type Selection**: Post, Story, Reel, Carousel options
+- **Image Settings**: Image description and auto-generation controls
+- **Hashtag Management**: Custom hashtags with trending suggestions
+- **Publishing Options**: Scheduling and publishing controls
+- **Analytics Tab**: Performance predictions and optimization tips
+
+**Props:**
+```tsx
+interface RightSidebarProps {
+  content: GeneratedContent;
+  onContentUpdate: (updates: Partial<GeneratedContent>) => void;
+}
+```
+
 ## Best Practices
 
 1. **Use Variants**: Choose appropriate header/navbar variants for different contexts
@@ -220,6 +323,9 @@ The theme system is configured with:
 3. **Theme Integration**: Always include ThemeToggle in headers for user accessibility
 4. **Responsive Design**: Components are mobile-responsive by default
 5. **Accessibility**: All components include proper ARIA labels and keyboard navigation
+6. **Content Editor**: Use the complete content editor system for consistent UX
+7. **State Management**: Implement proper loading states and error handling
+8. **Touch Support**: Ensure mobile compatibility with touch gestures
 
 ## Migration Notes
 
@@ -228,4 +334,6 @@ The theme system is configured with:
 - System theme is the default
 - Duplicate exports have been removed
 - Use `@/components/theme` for theme imports
-- Use `@/components/layout` for layout imports 
+- Use `@/components/layout` for layout imports
+- Use `@/components/content-editor` for AI content editor imports
+- AI Content Editor requires Suspense wrapper due to useSearchParams usage 

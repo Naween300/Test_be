@@ -66,6 +66,7 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
   const [generatingItems, setGeneratingItems] = useState<Set<string>>(new Set());
   const [generatedContent, setGeneratedContent] = useState<ContentGenerationResponse | null>(null);
   const [showGeneratedContent, setShowGeneratedContent] = useState(false);
+  const [hashtagCount, setHashtagCount] = useState(3);
 
   const currentCompanyId = companyId || user?.company_id;
 
@@ -303,7 +304,7 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
 
     // Try different possible locations for template data - based on StrategyContentMix interface
     const templateId = item.content_template_id || item.content_template?.id || item.template_id || item.id;
-    const templateKey = item.content_template?.template_key || item.template_key;
+    const templateKey = item.content_template?.template_key;
     
     console.log('Selected values:', { templateId, templateKey });
 
@@ -489,11 +490,8 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                 .map((item) => {
                   // Debug logging
                   console.log('Content mix item:', item);
-                  console.log('Template ID:', item.content_template?.id);
-                  console.log('Template Key options:', {
-                    fromTemplate: item.content_template?.template_key,
-                    fromItem: item.template_key
-                  });
+                  console.log('Template ID:', item.content_template?.template_key);
+                  console.log('Template Key:', item.content_template?.template_key);
                   
                   return (
                 <div key={item.id} className="space-y-2">
@@ -581,9 +579,9 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                               <Button 
                                 className="h-9 px-4"
                                 onClick={() => handleDirectGenerate(item)}
-                                disabled={generatingItems.has(item.content_template.id)}
+                                disabled={generatingItems.has(item.content_template_id)}
                               >
-                                {generatingItems.has(item.content_template.id) ? (
+                                {generatingItems.has(item.content_template_id) ? (
                                   <>
                                     <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
                                     Generating...
@@ -663,44 +661,70 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                 <span className="capitalize">{generatedContent.generated_content.platform}</span>
               </div>
 
-              {/* Caption */}
+              {/* Caption with Hashtags */}
               <div className="space-y-2">
-                <h4 className="font-medium flex items-center gap-2">
-                  <Eye className="w-4 h-4" />
-                  Caption
-                </h4>
+                <div className="flex items-center justify-between">
+                  <h4 className="font-medium flex items-center gap-2">
+                    <Eye className="w-4 h-4" />
+                    Caption & Hashtags
+                  </h4>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Hashtags:</span>
+                    <select 
+                      className="bg-background border rounded px-2 py-1 text-xs"
+                      value={hashtagCount}
+                      onChange={(e) => setHashtagCount(parseInt(e.target.value))}
+                    >
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </div>
+                </div>
                 <div className="bg-muted/30 p-4 rounded-lg">
-                  <p className="text-sm leading-relaxed">
+                  <p className="text-sm leading-relaxed whitespace-pre-line">
                     {generatedContent.generated_content.caption}
+                    
+                    {generatedContent.generated_content.hashtags.slice(0, hashtagCount).map(hashtag => `#${hashtag}`).join(' ')}
                   </p>
                 </div>
               </div>
 
-              {/* Hashtags */}
-              {generatedContent.generated_content.hashtags.length > 0 && (
+              {/* Generated Image */}
+              {generatedContent.generated_content.image_url && (
                 <div className="space-y-2">
-                  <h4 className="font-medium">Hashtags</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {generatedContent.generated_content.hashtags.map((hashtag, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs">
-                        #{hashtag}
-                      </Badge>
-                    ))}
+                  <h4 className="font-medium">Generated Image</h4>
+                  <div className="bg-muted/30 p-4 rounded-lg">
+                    <img 
+                      src={generatedContent.generated_content.image_url} 
+                      alt="Generated content image"
+                      className="w-full max-w-md mx-auto rounded-lg shadow-sm"
+                      onError={(e) => {
+                        console.error('Image failed to load:', generatedContent.generated_content.image_url);
+                        e.currentTarget.style.display = 'none';
+                        // Create error message element if not already exists
+                        if (!e.currentTarget.parentElement?.querySelector('.image-error')) {
+                          const errorDiv = document.createElement('div');
+                          errorDiv.className = 'image-error text-center text-sm text-muted-foreground p-4 border border-dashed border-muted-foreground/20 rounded-lg';
+                          errorDiv.innerHTML = `
+                            <div class="flex flex-col items-center gap-2">
+                              <span class="text-xl">🖼️</span>
+                              <span>Image temporarily unavailable</span>
+                              <span class="text-xs">DALL-E URLs expire after a short time</span>
+                            </div>
+                          `;
+                          e.currentTarget.parentElement?.appendChild(errorDiv);
+                        }
+                      }}
+                      onLoad={() => {
+                        console.log('Image loaded successfully:', generatedContent.generated_content.image_url);
+                      }}
+                    />
                   </div>
                 </div>
               )}
 
-              {/* Image Description */}
-              {generatedContent.generated_content.image_description && (
-                <div className="space-y-2">
-                  <h4 className="font-medium">Image Description</h4>
-                  <div className="bg-muted/30 p-4 rounded-lg">
-                    <p className="text-sm text-muted-foreground">
-                      {generatedContent.generated_content.image_description}
-                    </p>
-                  </div>
-                </div>
-              )}
 
               {/* Content Type */}
               <div className="flex items-center justify-between text-sm">
@@ -714,8 +738,9 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
               <div className="flex gap-2 pt-4">
                 <Button 
                   onClick={() => {
+                    const hashtagText = generatedContent.generated_content.hashtags.slice(0, hashtagCount).map(h => `#${h}`).join(' ');
                     navigator.clipboard.writeText(
-                      `${generatedContent.generated_content.caption}\n\n${generatedContent.generated_content.hashtags.map(h => `#${h}`).join(' ')}`
+                      `${generatedContent.generated_content.caption}\n\n${hashtagText}`
                     );
                     toast.success('Content copied to clipboard!');
                   }}

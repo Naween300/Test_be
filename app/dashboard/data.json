@@ -1,0 +1,38 @@
+[
+  {
+    "id": "1",
+    "header": "Content Strategy",
+    "sectionType": "Strategy",
+    "status": "In Progress",
+    "target": 25,
+    "limit": 30,
+    "reviewer": "Content Team"
+  },
+  {
+    "id": "2",
+    "header": "Social Media Posts",
+    "sectionType": "Content",
+    "status": "Done",
+    "target": 50,
+    "limit": 50,
+    "reviewer": "Marketing Team"
+  },
+  {
+    "id": "3",
+    "header": "Analytics Review",
+    "sectionType": "Analysis",
+    "status": "Done",
+    "target": 15,
+    "limit": 20,
+    "reviewer": "Analytics Team"
+  },
+  {
+    "id": "4",
+    "header": "Brand Guidelines",
+    "sectionType": "Brand",
+    "status": "Pending",
+    "target": 10,
+    "limit": 15,
+    "reviewer": "Design Team"
+  }
+]

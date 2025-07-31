@@ -298,15 +298,38 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const headers = await this.getAuthHeaders();
+    const url = `${API_BASE_URL}${endpoint}`;
     
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      ...options,
-      headers: {
-        ...headers,
-        ...options.headers,
-      },
+    console.log('API Request:', {
+      url,
+      method: options.method || 'GET',
+      headers,
+      body: options.body
     });
+    
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...headers,
+          ...options.headers,
+        },
+      });
 
+      console.log('API Response:', {
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok
+      });
+
+      return await this.handleResponse(response);
+    } catch (error) {
+      console.error('API Fetch Error:', error);
+      throw new Error(`Network error: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
       // Handle your backend's specific error format
       let errorMessage = `HTTP ${response.status}`;
@@ -318,7 +341,7 @@ class ApiClient {
         if (errorData.detail) {
           // If detail is an array (FastAPI validation errors)
           if (Array.isArray(errorData.detail)) {
-            errorMessage = errorData.detail.map(err => 
+            errorMessage = errorData.detail.map((err: any) => 
               typeof err === 'object' ? 
                 `${err.loc ? err.loc.join('.') + ': ' : ''}${err.msg || err.message || JSON.stringify(err)}` : 
                 String(err)
@@ -649,13 +672,13 @@ class ApiClient {
         step5 = onboardingData.step5 || {};
         step6 = onboardingData.step6 || {};
       } else {
-        // Handle the actual onboarding data structure from the API
+        // Handle the actual onboarding data structure from the API - FIXED to match backend
         step1 = onboardingData.businessClassification || {};
         step2 = onboardingData.offeringDetails || {};
         step3 = onboardingData.marketIntelligence || {};
         step4 = onboardingData.goalsBrandIdentity || {};  
-        step5 = onboardingData.brandSetup || {};
-        step6 = onboardingData.optimizationSettings || {};
+        step5 = onboardingData.optimizationSettings || {};  // FIXED: was brandSetup
+        step6 = onboardingData.brandSetup || {};  // FIXED: was optimizationSettings
       }
     }
 
@@ -706,36 +729,41 @@ class ApiClient {
       '{unique_selling_points}': step4.selectedDifferentiators?.join(', ') || step4.differentiators?.join(', ') || 'quality service and expertise',
       '{main_goal}': step4.mainGoal || step4.main_goal || 'building strong customer relationships',
 
-      // Brand colors and contact
-      '{brandColors.primary}': step5.primaryColor || step5.primary_color || companyData.primary_color || '',
-      '{brandColors.secondary}': step5.secondaryColor || step5.secondary_color || companyData.secondary_color || '',
-      '{logo}': companyData.logo_url || step5.logo || '[Your Company Logo]',
-      '{website}': step5.website || companyData.website || '',
-      '{phone}': step5.phone || companyData.phone || '',
-      '{social_handles}': step5.socialHandles || step5.social_handles || companyData.social_handles || '',
+      // Brand colors and contact (FIXED to use step6 for brandSetup)
+      '{brandColors.primary}': step6.primaryColor || step6.primary_color || companyData.primary_color || '',
+      '{brandColors.secondary}': step6.secondaryColor || step6.secondary_color || companyData.secondary_color || '',
+      '{logo}': companyData.logo_url || step6.logo || '[Your Company Logo]',
+      '{website}': step6.website || companyData.website || '',
+      '{phone}': step6.phone || companyData.phone || '',
+      '{social_handles}': step6.socialHandles || step6.social_handles || companyData.social_handles || '',
 
       // Content topics and challenges
       '{content_topics}': step3.selectedContentTopics?.join(', ') || step3.content_topics?.join(', ') || '',
       '{customer_challenge}': step3.customerChallenge || step3.customer_challenge || '',
+      '{customer_purchase_pattern}': step3.customerChallenge || step3.customer_challenge || 'value quality',
 
       // Product/Service specifics
-      '{product_types}': step2.selectedProductTypes?.join(', ') || step2.product_types?.join(', ') || '',
+      '{product_types}': step2.selectedProductTypes?.join(', ') || step2.product_types?.join(', ') || 'products',
       '{service_types}': step2.selectedServiceTypes?.join(', ') || step2.service_types?.join(', ') || '',
       '{price_range}': step2.productPriceRange || step2.servicePriceRange || step2.price_range || '',
+      
+      // Missing service-related variables (ADDED to match backend)
+      '{service_delivery_methods}': step2.selectedServiceDelivery?.join(', ') || 'professional delivery',
+      '{service_engagement_type}': step2.serviceEngagementType || 'personalized consultation',
+      '{service_price_range}': step2.servicePriceRange || 'competitive rates',
+      '{project_duration}': step5.projectTimeline || step6.projectTimeline || 'efficient timeline',
+      '{product_price_range}': step2.productPriceRange || 'competitive pricing',
+      '{product_sales_channels}': step2.selectedProductChannels?.join(', ') || 'various channels',
 
-      // Team and budget
-      '{team_size}': step6.teamSize || step6.team_size || '',
-      '{budget}': step6.budget?.toString() || step6.monthly_budget?.toString() || '',
-      '{project_timeline}': step6.projectTimeline || step6.project_timeline || '',
-      '{results_timeline}': step6.resultsTimeline || step6.results_timeline || '',
+      // Team and budget (FIXED step references)
+      '{team_size}': step5.teamSize || step5.team_size || '',
+      '{budget}': step5.budget?.toString() || step5.monthly_budget?.toString() || '',
+      '{project_timeline}': step5.projectTimeline || step5.project_timeline || '',
+      '{results_timeline}': step5.resultsTimeline || step5.results_timeline || '',
 
       // Additional common variables
-      '{company_name}': step1.businessName || companyData.name || '',
-      '{brand_name}': step1.businessName || companyData.name || '',
-      '{target_audience}': step3.selectedIdealCustomers?.join(', ') || step3.ideal_customers?.join(', ') || '',
-      '{unique_selling_points}': step4.selectedDifferentiators?.join(', ') || step4.differentiators?.join(', ') || '',
-      '{primary_color}': step5.primaryColor || step5.primary_color || '',
-      '{secondary_color}': step5.secondaryColor || step5.secondary_color || ''
+      
+      // Additional variables to prevent future placeholders - removed due to duplicates
     };
 
     // Replace all variables
@@ -837,6 +865,26 @@ class ApiClient {
       }
     } catch (error) {
       console.error('Error testing content generation:', error);
+      throw error;
+    }
+  }
+
+  async deleteGeneratedContent(contentId: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        message: string;
+      }>(`/ai/generated-content/${contentId}`, {
+        method: 'DELETE'
+      });
+
+      if (response.success) {
+        return response;
+      } else {
+        throw new Error('Failed to delete generated content');
+      }
+    } catch (error) {
+      console.error('Error deleting generated content:', error);
       throw error;
     }
   }

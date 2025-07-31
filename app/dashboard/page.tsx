@@ -9,10 +9,24 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
-import Header from '@/components/layout/Header';
+import { SectionCards } from '@/components/section-cards';
+import { ChartAreaInteractive } from '@/components/chart-area-interactive';
+import { DataTable } from '@/components/data-table';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import CompanySelector from '@/components/CompanySelector';
 import StrategyCard from '@/components/StrategyCard';
 import { GeneratedContentCard } from '@/components/GeneratedContentCard';
+import dataJson from './data.json';
+
+const data = dataJson as Array<{
+  id: string;
+  header: string;
+  sectionType: string;
+  status: 'In Progress' | 'Done' | 'Pending';
+  target: number;
+  limit: number;
+  reviewer: string;
+}>;
 
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
@@ -157,9 +171,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="container mx-auto px-4 py-8 space-y-6">
+    <DashboardLayout>
+      <div className="space-y-6">
+        {/* Welcome Section */}
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight">
             Welcome back, {user.first_name}!
@@ -168,6 +182,11 @@ export default function DashboardPage() {
             Here&apos;s what&apos;s happening with your business today.
           </p>
         </div>
+
+        {/* Beautiful Metric Cards */}
+        <SectionCards />
+
+        {/* Original System Status Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Backend Connection Status Card */}
           <Card>
@@ -211,6 +230,7 @@ export default function DashboardPage() {
               </div>
             </CardContent>
           </Card>
+
           {/* API Integration Status Card */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -280,92 +300,34 @@ export default function DashboardPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
 
+        {/* Strategy and Generated Content Cards */}
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {/* Strategy Card - Show strategy information for registered users */}
           {user?.company_id && (
-            <StrategyCard 
-              companyId={user.company_id} 
-              className="lg:col-span-2" 
-            />
+            <div className="lg:col-span-2">
+              <StrategyCard 
+                companyId={user.company_id} 
+                className="h-full" 
+              />
+            </div>
           )}
 
           {/* Generated Content Card - Show generated posts history */}
           {user?.company_id && (
             <GeneratedContentCard 
               companyId={user.company_id} 
-              className="lg:col-span-1" 
+              className="h-full" 
             />
           )}
-
-          {/* API Integration Guide Card - Only show if user has company setup */}
-          {user?.company_id && (
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  API Integration
-                </CardTitle>
-                <Server className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <div className="text-2xl font-bold">Ready to Build</div>
-                  <p className="text-xs text-muted-foreground">
-                    Your company profile is set up. Start integrating with our APIs.
-                  </p>
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2 text-xs">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <span>Authentication configured</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-xs">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <span>Company data available</span>
-                    </div>
-                    <div className="flex items-center space-x-2 text-xs">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                      <span>Strategy & Posts APIs ready</span>
-                    </div>
-                  </div>
-                  <div className="pt-2">
-                    <Badge variant="outline" className="text-xs">
-                      API Base: localhost:8000/api/v1
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Getting Started Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Getting Started
-              </CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  <span className="text-sm">Account created</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className={`w-3 h-3 ${user?.company_id ? 'bg-green-500' : 'bg-gray-300'} rounded-full`}></div>
-                  <span className="text-sm">Company setup</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-                  <span className="text-sm">First content created</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <div className="w-3 h-3 bg-gray-300 rounded-full"></div>
-                  <span className="text-sm">Team invited</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
+
+        {/* Interactive Chart */}
+        <ChartAreaInteractive />
+
+        {/* Data Table */}
+        <DataTable data={data} />
 
         {/* API Diagnostics Section */}
         <Card>
@@ -469,6 +431,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }

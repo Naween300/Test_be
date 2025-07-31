@@ -14,11 +14,14 @@ import {
   Image as ImageIcon,
   MessageSquare,
   Hash,
-  Calendar
+  Calendar,
+  Trash2,
+  Edit
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
 
 interface GeneratedPost {
   id: string;
@@ -29,6 +32,7 @@ interface GeneratedPost {
     platform: string;
     content_type: string;
     image_description?: string;
+    image_url?: string;
   };
   generation_time_ms: number;
   status: string;
@@ -42,11 +46,15 @@ interface GeneratedContentCardProps {
 
 export function GeneratedContentCard({ companyId, className = '' }: GeneratedContentCardProps) {
   const { user } = useAuth();
+  const router = useRouter();
   const [generatedPosts, setGeneratedPosts] = useState<GeneratedPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPost, setSelectedPost] = useState<GeneratedPost | null>(null);
+  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [postToDelete, setPostToDelete] = useState<GeneratedPost | null>(null);
 
   const currentCompanyId = companyId || user?.company_id;
 
@@ -84,9 +92,45 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
   };
 
   const copyPostContent = (post: GeneratedPost) => {
-    const content = `${post.generated_content.caption}\n\n${post.generated_content.hashtags.map(h => `#${h}`).join(' ')}`;
+    const hashtagText = post.generated_content.hashtags.slice(0, 3).map(h => `#${h}`).join(' ');
+    const content = `${post.generated_content.caption}\n\n${hashtagText}`;
     navigator.clipboard.writeText(content);
     toast.success('Content copied to clipboard!');
+  };
+
+  const handleEditPost = (post: GeneratedPost) => {
+    // Navigate to the content editor with the post data
+    router.push(`/content/create?contentId=${post.id}`);
+  };
+
+  const openDeleteDialog = (post: GeneratedPost) => {
+    setPostToDelete(post);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeletePost = async () => {
+    if (!postToDelete || !currentCompanyId) {
+      toast.error('Unable to delete content');
+      return;
+    }
+
+    try {
+      setDeletingPostId(postToDelete.id);
+      await apiClient.deleteGeneratedContent(postToDelete.id);
+      
+      // Remove the post from the local state
+      setGeneratedPosts(prev => prev.filter(post => post.id !== postToDelete.id));
+      toast.success('Content deleted successfully');
+      
+      // Close dialog and reset state
+      setDeleteDialogOpen(false);
+      setPostToDelete(null);
+    } catch (error: any) {
+      console.error('Error deleting post:', error);
+      toast.error(error.message || 'Failed to delete content');
+    } finally {
+      setDeletingPostId(null);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -243,6 +287,15 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                   </div>
                   
                   <div className="flex items-center gap-1 ml-2">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => handleEditPost(post)}
+                      title="Edit in AI Content Editor"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button 
@@ -267,47 +320,55 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                         </DialogHeader>
                         
                         <div className="space-y-6">
-                          {/* Caption */}
+                          {/* Caption with Hashtags */}
                           <div className="space-y-2">
                             <h4 className="font-medium flex items-center gap-2">
                               <MessageSquare className="w-4 h-4" />
-                              Caption
+                              Caption & Hashtags
                             </h4>
                             <div className="bg-muted/30 p-4 rounded-lg">
-                              <p className="text-sm leading-relaxed">
+                              <p className="text-sm leading-relaxed whitespace-pre-line">
                                 {post.generated_content.caption}
+                                
+                                {post.generated_content.hashtags.slice(0, 3).map(hashtag => `#${hashtag}`).join(' ')}
                               </p>
                             </div>
                           </div>
 
-                          {/* Hashtags */}
-                          {post.generated_content.hashtags.length > 0 && (
+                          {/* Generated Image */}
+                          {post.generated_content.image_url && (
                             <div className="space-y-2">
-                              <h4 className="font-medium">Hashtags</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {post.generated_content.hashtags.map((hashtag, index) => (
-                                  <Badge key={index} variant="secondary" className="text-xs">
-                                    #{hashtag}
-                                  </Badge>
-                                ))}
+                              <h4 className="font-medium flex items-center gap-2">
+                                <ImageIcon className="w-4 h-4" />
+                                Generated Image
+                              </h4>
+                              <div className="bg-muted/30 p-4 rounded-lg">
+                                <img 
+                                  src={post.generated_content.image_url} 
+                                  alt="Generated content image"
+                                  className="w-full max-w-md mx-auto rounded-lg shadow-sm"
+                                  onError={(e) => {
+                                    console.error('Image failed to load:', post.generated_content.image_url);
+                                    e.currentTarget.style.display = 'none';
+                                    // Create error message element if not already exists
+                                    if (!e.currentTarget.parentElement?.querySelector('.image-error')) {
+                                      const errorDiv = document.createElement('div');
+                                      errorDiv.className = 'image-error text-center text-sm text-muted-foreground p-4 border border-dashed border-muted-foreground/20 rounded-lg';
+                                      errorDiv.innerHTML = `
+                                        <div class="flex flex-col items-center gap-2">
+                                          <span class="text-xl">🖼️</span>
+                                          <span>Image temporarily unavailable</span>
+                                          <span class="text-xs">DALL-E URLs expire after a short time</span>
+                                        </div>
+                                      `;
+                                      e.currentTarget.parentElement?.appendChild(errorDiv);
+                                    }
+                                  }}
+                                />
                               </div>
                             </div>
                           )}
 
-                          {/* Image Description */}
-                          {post.generated_content.image_description && (
-                            <div className="space-y-2">
-                              <h4 className="font-medium flex items-center gap-2">
-                                <ImageIcon className="w-4 h-4" />
-                                Image Description
-                              </h4>
-                              <div className="bg-muted/30 p-4 rounded-lg">
-                                <p className="text-sm text-muted-foreground">
-                                  {post.generated_content.image_description}
-                                </p>
-                              </div>
-                            </div>
-                          )}
 
                           <div className="flex gap-2 pt-4">
                             <Button 
@@ -329,6 +390,16 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
+                    
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => openDeleteDialog(post)}
+                      disabled={deletingPostId === post.id}
+                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <Trash2 className={`w-4 h-4 ${deletingPostId === post.id ? 'animate-pulse' : ''}`} />
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -342,6 +413,84 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
           </div>
         )}
       </CardContent>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Trash2 className="w-5 h-5 text-red-500" />
+              Delete Generated Content
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this generated content? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {postToDelete && (
+            <div className="space-y-4">
+              {/* Content Preview */}
+              <div className="bg-muted/50 p-4 rounded-lg border border-border">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="text-lg">
+                    {getPlatformIcon(postToDelete.generated_content.platform)}
+                  </span>
+                  <Badge variant="secondary" className="text-xs">
+                    {postToDelete.template_key.replace(/_/g, ' ')}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs">
+                    {postToDelete.generated_content.platform}
+                  </Badge>
+                </div>
+                
+                <p className="text-sm text-foreground leading-relaxed line-clamp-3 mb-2">
+                  {postToDelete.generated_content.caption}
+                </p>
+                
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Hash className="w-3 h-3" />
+                    {postToDelete.generated_content.hashtags.length} hashtags
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {formatDate(postToDelete.created_at)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                <Button 
+                  variant="outline" 
+                  onClick={() => setDeleteDialogOpen(false)}
+                  disabled={deletingPostId === postToDelete.id}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  variant="destructive"
+                  onClick={handleDeletePost}
+                  disabled={deletingPostId === postToDelete.id}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  {deletingPostId === postToDelete.id ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete Content
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

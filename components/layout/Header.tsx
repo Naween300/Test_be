@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ThemeToggle } from '@/components/theme';
+import { UserMenu } from '@/components/layout/UserMenu';
 import { Sparkles, ArrowLeft, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { config } from '@/lib/config';
@@ -68,6 +69,7 @@ export default function Header({
       
       <div className="flex items-center space-x-4">
         {actions}
+        <UserMenu />
         <ThemeToggle />
       </div>
     </div>
@@ -86,6 +88,7 @@ export default function Header({
             Step {step} of {totalSteps}
           </span>
         )}
+        <UserMenu />
         <ThemeToggle />
       </div>
     </div>
@@ -106,6 +109,7 @@ export default function Header({
             Settings
           </Button>
         )}
+        <UserMenu />
         <ThemeToggle />
       </div>
     </div>
