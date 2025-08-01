@@ -1,34 +1,32 @@
 'use client';
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Package, Wrench, Layers, MapPin, Globe, ArrowRight } from 'lucide-react';
+import { useForm, Controller } from 'react-hook-form';
+import { ArrowRight } from 'lucide-react';
 
+// Enhanced onboarding options
 const businessTypes = [
-  { value: 'products', label: 'Products', icon: Package, description: 'Physical/digital items customers buy' },
-  { value: 'services', label: 'Services', icon: Wrench, description: 'Work you do for customers' },
-  { value: 'both', label: 'Both', icon: Layers, description: 'Products and services combined' }
+  { id: 'restaurant', name: 'Restaurant/Food', icon: '🍽️', category: 'food' },
+  { id: 'retail', name: 'Retail/Store', icon: '🛍️', category: 'retail' },
+  { id: 'healthcare', name: 'Healthcare', icon: '🏥', category: 'health' },
+  { id: 'tech', name: 'Tech/Software', icon: '💻', category: 'technology' },
+  { id: 'professional', name: 'Professional Services', icon: '💼', category: 'services' },
+  { id: 'creative', name: 'Creative/Design', icon: '🎨', category: 'creative' },
+  { id: 'construction', name: 'Construction/Home', icon: '🏗️', category: 'construction' },
+  { id: 'finance', name: 'Finance/Insurance', icon: '💰', category: 'finance' },
+  { id: 'education', name: 'Education', icon: '📚', category: 'education' },
+  { id: 'automotive', name: 'Automotive', icon: '🚗', category: 'automotive' },
+  { id: 'manufacturing', name: 'Manufacturing', icon: '🏭', category: 'manufacturing' },
+  { id: 'nonprofit', name: 'Non-profit', icon: '❤️', category: 'nonprofit' },
+  { id: 'travel', name: 'Travel/Tourism', icon: '✈️', category: 'travel' },
+  { id: 'beauty', name: 'Beauty/Fashion', icon: '💄', category: 'beauty' },
+  { id: 'entertainment', name: 'Entertainment', icon: '🎬', category: 'entertainment' },
 ];
 
-const industries = [
-  { value: 'restaurant', label: 'Restaurant/Food', emoji: '🍽' },
-  { value: 'retail', label: 'Retail/Store', emoji: '🛍' },
-  { value: 'healthcare', label: 'Healthcare', emoji: '🏥' },
-  { value: 'tech', label: 'Tech/Software', emoji: '💻' },
-  { value: 'professional', label: 'Professional Services', emoji: '💼' },
-  { value: 'creative', label: 'Creative/Design', emoji: '🎨' },
-  { value: 'construction', label: 'Construction/Home', emoji: '🏗' },
-  { value: 'finance', label: 'Finance/Insurance', emoji: '💰' },
-  { value: 'education', label: 'Education', emoji: '📚' },
-  { value: 'automotive', label: 'Automotive', emoji: '🚗' },
-  { value: 'manufacturing', label: 'Manufacturing', emoji: '🏭' },
-  { value: 'nonprofit', label: 'Non-profit', emoji: '❤' },
-  { value: 'travel', label: 'Travel/Tourism', emoji: '✈' },
-  { value: 'beauty', label: 'Beauty/Fashion', emoji: '💄' },
-  { value: 'entertainment', label: 'Entertainment', emoji: '🎬' }
+// Add at the top: What do you offer?
+const offeringOptions = [
+  { value: 'products', label: '📦 Products', description: 'Physical/digital items customers buy' },
+  { value: 'services', label: '🛠️ Services', description: 'Work you do for customers' },
+  { value: 'both', label: '🔄 Both', description: 'Products and services combined' },
 ];
 
 interface BusinessClassificationProps {
@@ -38,168 +36,232 @@ interface BusinessClassificationProps {
 }
 
 export default function BusinessClassification({ onNext, data, loading = false }: BusinessClassificationProps) {
-  const [businessType, setBusinessType] = useState(data?.businessType || '');
-  const [industry, setIndustry] = useState(data?.industry || '');
-  const [businessName, setBusinessName] = useState(data?.businessName || '');
-  const [locationType, setLocationType] = useState(data?.locationType || '');
-  const [location, setLocation] = useState(data?.location || '');
+  const { 
+    register, 
+    handleSubmit, 
+    control,
+    formState: { errors, isValid }, 
+    watch,
+    setValue,
+    trigger
+  } = useForm({
+    mode: 'onChange',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      business_offering: data?.business_offering || data?.offeringType || data?.businessType || 'products',
+      business_category: data?.business_category || data?.businessCategory || data?.industry || '',
+      business_name: data?.business_name || data?.businessName || '',
+      location_type: data?.location_type || data?.locationDetails?.locationType || data?.locationType || 'online',
+      location_details: data?.location_details || data?.locationDetails?.specificLocation || data?.location || '',
+    },
+  });
 
-  const handleNext = () => {
-    if (!businessType || !industry || !businessName || !locationType) return;
-    
-    onNext({
-      businessType,
-      industry,
-      businessName,
-      locationType,
-      location
-    });
+  const formValues = watch();
+  
+  const onSubmit = (formData: any) => {
+    // Convert to match backend API structure
+    const output = {
+      businessType: formData.business_offering,     // Backend expects businessType
+      industry: formData.business_category,         // Backend expects industry
+      businessName: formData.business_name,         // ✅ Already matches
+      locationType: formData.location_type,         // Backend expects flat locationType
+      location: formData.location_type === 'local' ? formData.location_details : '' // Backend expects flat location
+    };
+    onNext(output);
   };
 
-  const isValid = businessType && industry && businessName && locationType && (locationType === 'online' || location);
-
   return (
-    <div className="space-y-8">
-      {/* Business Type Selection */}
-      <div>
-        <h3 className="text-xl font-semibold mb-4">What do you offer?</h3>
-        <div className="grid md:grid-cols-3 gap-4">
-          {businessTypes.map((type) => {
-            const Icon = type.icon;
-            return (
-              <Card
-                key={type.value}
-                className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                  businessType === type.value
-                    ? 'ring-2 ring-primary bg-primary/5'
-                    : 'hover:bg-muted/50'
-                }`}
-                onClick={() => setBusinessType(type.value)}
-              >
-                <CardHeader className="text-center pb-2">
-                  <Icon className={`w-8 h-8 mx-auto mb-2 ${
-                    businessType === type.value ? 'text-primary' : 'text-muted-foreground'
-                  }`} />
-                  <CardTitle className="text-lg">{type.label}</CardTitle>
-                  <CardDescription className="text-sm">
-                    {type.description}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Industry Selection */}
-      <div>
-        <h3 className="text-xl font-semibold mb-4">What&apos;s your business?</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {industries.map((ind) => (
-            <Card
-              key={ind.value}
-              className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                industry === ind.value
-                  ? 'ring-2 ring-primary bg-primary/5'
-                  : 'hover:bg-muted/50'
-              }`}
-              onClick={() => setIndustry(ind.value)}
-            >
-              <CardContent className="p-4 text-center">
-                <div className="text-2xl mb-2">{ind.emoji}</div>
-                <div className={`text-sm font-medium ${
-                  industry === ind.value ? 'text-primary' : 'text-foreground'
-                }`}>
-                  {ind.label}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      {/* Business Details */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <div>
-          <Label htmlFor="businessName" className="text-base font-medium mb-3 block">Business Name</Label>
-          <Input
-            id="businessName"
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="Enter your business name"
-            className="h-11"
-          />
-        </div>
-
-        <div>
-          <Label className="text-base font-medium mb-3 block">Location Type</Label>
-          <div className="grid grid-cols-2 gap-3">
-            <Card
-              className={`cursor-pointer transition-all duration-200 ${
-                locationType === 'local'
-                  ? 'ring-2 ring-primary bg-primary/5'
-                  : 'hover:bg-muted/50'
-              }`}
-              onClick={() => setLocationType('local')}
-            >
-              <CardContent className="p-4 text-center">
-                <MapPin className={`w-5 h-5 mx-auto mb-2 ${
-                  locationType === 'local' ? 'text-primary' : 'text-muted-foreground'
-                }`} />
-                <div className={`text-sm font-medium ${
-                  locationType === 'local' ? 'text-primary' : 'text-foreground'
-                }`}>
-                  Local Business
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card
-              className={`cursor-pointer transition-all duration-200 ${
-                locationType === 'online'
-                  ? 'ring-2 ring-primary bg-primary/5'
-                  : 'hover:bg-muted/50'
-              }`}
-              onClick={() => setLocationType('online')}
-            >
-              <CardContent className="p-4 text-center">
-                <Globe className={`w-5 h-5 mx-auto mb-2 ${
-                  locationType === 'online' ? 'text-primary' : 'text-muted-foreground'
-                }`} />
-                <div className={`text-sm font-medium ${
-                  locationType === 'online' ? 'text-primary' : 'text-foreground'
-                }`}>
-                  Online/Remote
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {locationType === 'local' && (
-            <div className="mt-3">
-              <Input
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Enter your city/region"
-                className="h-11"
-              />
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      {/* --- What do you offer? --- */}
+      <div className="mb-6">
+        <label className="block text-sm font-medium text-foreground mb-2">
+          What do you offer? *
+        </label>
+        <Controller
+          name="business_offering"
+          control={control}
+          rules={{ required: true }}
+          render={({ field }) => (
+            <div className="flex gap-4">
+              {offeringOptions.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  onClick={() => field.onChange(option.value)}
+                  className={`flex-1 p-4 rounded-lg border-2 transition-all text-left ${
+                    field.value === option.value
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <div className="text-xl mb-1">{option.label}</div>
+                  <div className="text-xs text-muted-foreground">{option.description}</div>
+                </button>
+              ))}
             </div>
           )}
-        </div>
+        />
+        {errors.business_offering && (
+          <p className="mt-2 text-sm text-red-600" role="alert">
+            ⚠️ Please select what you offer.
+          </p>
+        )}
       </div>
 
-      {/* Navigation */}
-      <div className="flex justify-end pt-6">
-        <Button
-          onClick={handleNext}
+      {/* --- What's your business? (business type grid) --- */}
+      <div className="mb-6">
+        <fieldset>
+          <legend id="business-type-legend" className="block text-sm font-medium text-foreground mb-4">
+            What's your business? *
+            <span className="text-xs text-muted-foreground ml-2">
+              (Selected: {formValues.business_category || 'None'})
+            </span>
+          </legend>
+          <input
+            {...register('business_category', { required: 'Please select your business type' })}
+            type="hidden"
+            id="business_category"
+            name="business_category"
+            value={formValues.business_category}
+          />
+          <div className="grid grid-cols-5 gap-3" role="radiogroup" aria-labelledby="business-type-legend">
+            {businessTypes.map((type) => (
+              <button
+                key={type.id}
+                type="button"
+                role="radio"
+                aria-checked={formValues.business_category === type.id}
+                aria-labelledby={`business-type-${type.id}`}
+                onClick={() => {
+                  setValue('business_category', type.id, { shouldValidate: true });
+                  trigger('business_category');
+                }}
+                className={`p-4 rounded-lg border-2 transition-all duration-200 text-center hover:shadow-md ${
+                  formValues.business_category === type.id
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border hover:border-border/80'
+                }`}
+              >
+                <div className="text-2xl mb-2">{type.icon}</div>
+                <div id={`business-type-${type.id}`} className="text-xs font-medium">{type.name}</div>
+              </button>
+            ))}
+          </div>
+          {errors.business_category && (
+            <p className="mt-2 text-sm text-red-600" role="alert">
+              ⚠️ {errors.business_category.message}
+            </p>
+          )}
+        </fieldset>
+      </div>
+
+      {/* --- Business Name --- */}
+      <div className="mb-6">
+        <label htmlFor="business_name" className="block text-sm font-medium text-foreground mb-2">
+          Business Name *
+        </label>
+        <input
+          {...register('business_name', { required: 'Business name is required' })}
+          id="business_name"
+          name="business_name"
+          type="text"
+          className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
+          placeholder="Enter your business name"
+          aria-describedby={errors.business_name ? "business_name-error" : undefined}
+        />
+        {errors.business_name && (
+          <p id="business_name-error" className="mt-2 text-sm text-red-600" role="alert">
+            ⚠️ {errors.business_name.message}
+          </p>
+        )}
+      </div>
+
+      {/* --- Location --- */}
+      <div className="mb-6">
+        <fieldset>
+          <legend className="block text-sm font-medium text-foreground mb-4">
+            Location *
+          </legend>
+          <Controller
+            name="location_type"
+            control={control}
+            render={({ field }) => (
+              <div className="flex gap-4" role="radiogroup">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === 'local'}
+                  aria-label="Local business"
+                  onClick={() => field.onChange('local')}
+                  className={`flex-1 p-4 rounded-lg border-2 transition-all duration-200 ${
+                    field.value === 'local'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:border-border/80'
+                  }`}
+                >
+                  <div className="text-xl mb-2">📍</div>
+                  <div className="font-medium">Local business</div>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === 'online'}
+                  aria-label="Online/Remote business"
+                  onClick={() => field.onChange('online')}
+                  className={`flex-1 p-4 rounded-lg border-2 transition-all duration-200 ${
+                    field.value === 'online'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:border-border/80'
+                  }`}
+                >
+                  <div className="text-xl mb-2">🌐</div>
+                  <div className="font-medium">Online/Remote</div>
+                </button>
+              </div>
+            )}
+          />
+        </fieldset>
+      </div>
+
+      {/* Location Input for Local */}
+      {formValues.location_type === 'local' && (
+        <div className="mb-6">
+          <label htmlFor="location_details" className="block text-sm font-medium text-foreground mb-2">
+            City/Location
+          </label>
+          <input
+            {...register('location_details', { 
+              required: formValues.location_type === 'local' ? 'Location is required for local business' : false 
+            })}
+            id="location_details"
+            name="location_details"
+            type="text"
+            className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
+            placeholder="Enter your city/location"
+            aria-describedby={errors.location_details ? "location_details-error" : undefined}
+          />
+          {errors.location_details && (
+            <p id="location_details-error" className="mt-2 text-sm text-red-600" role="alert">
+              ⚠️ {errors.location_details.message}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex justify-end">
+        <button
+          type="submit"
           disabled={!isValid || loading}
-          size="lg"
-          className="min-w-32"
+          className={`px-6 py-2 rounded-md transition-colors duration-200 flex items-center ${
+            isValid && !loading
+              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+              : 'bg-muted text-muted-foreground cursor-not-allowed'
+          }`}
         >
           {loading ? 'Saving...' : 'Continue'}
           <ArrowRight className="w-4 h-4 ml-2" />
-        </Button>
+        </button>
       </div>
-    </div>
+    </form>
   );
 }

@@ -115,11 +115,6 @@ export default function GoalsBrandIdentity({ onNext, onPrevious, data }: GoalsBr
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center space-x-2 mb-6">
-        <Target className="w-6 h-6 text-primary" />
-        <h3 className="text-xl font-semibold">Goals & Brand Identity</h3>
-      </div>
-
       {/* Goal Rankings */}
       <div>
         <h4 className="text-lg font-medium mb-3">Top 3 goals (drag to rank):</h4>

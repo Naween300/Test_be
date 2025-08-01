@@ -76,11 +76,6 @@ export default function BrandSetup({ onNext, onPrevious, data }: BrandSetupProps
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center space-x-2 mb-6">
-        <Palette className="w-6 h-6 text-primary" />
-        <h3 className="text-xl font-semibold">Brand Setup</h3>
-      </div>
-
       {/* Logo Upload */}
       <div>
         <Label className="text-base font-medium mb-3 block">Upload logo:</Label>

@@ -96,11 +96,6 @@ export default function MarketIntelligence({ onNext, onPrevious, data }: MarketI
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center space-x-2 mb-6">
-        <Target className="w-6 h-6 text-primary" />
-        <h3 className="text-xl font-semibold">Market Intelligence</h3>
-      </div>
-
       {/* Customer Type */}
       <div>
         <h4 className="text-lg font-medium mb-3">You serve:</h4>

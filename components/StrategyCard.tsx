@@ -25,7 +25,10 @@ import { apiClient, CompanyStrategy, StrategyContentMix, OnboardingData, Content
 import { useAuth } from '@/lib/auth';
 import dynamic from 'next/dynamic';
 import { SafeContentGenerationModal } from '@/components/SafeContentGenerationModal';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { useTemplate } from '@/contexts/TemplateContext';
 
 // Dynamic import to prevent SSR issues and chunk loading errors
 const ContentGenerationModal = dynamic(
@@ -53,6 +56,8 @@ interface StrategyCardProps {
 
 export default function StrategyCard({ companyId, className = '' }: StrategyCardProps) {
   const { user } = useAuth();
+  const router = useRouter();
+  const { setSelectedTemplate } = useTemplate();
   console.log('StrategyCard - Current user:', user);
   console.log('StrategyCard - User company_id:', user?.company_id);
   console.log('StrategyCard - Provided companyId:', companyId);
@@ -67,6 +72,10 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
   const [generatedContent, setGeneratedContent] = useState<ContentGenerationResponse | null>(null);
   const [showGeneratedContent, setShowGeneratedContent] = useState(false);
   const [hashtagCount, setHashtagCount] = useState(3);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    templateData?: any;
+  }>({ open: false });
 
   const currentCompanyId = companyId || user?.company_id;
 
@@ -164,8 +173,176 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await loadStrategyData();
-    setRefreshing(false);
+    
+    try {
+      // Check if intelligent selection would pick a different strategy
+      if (onboardingData && currentCompanyId) {
+        console.log('=== STRATEGY REFRESH - INTELLIGENT RE-EVALUATION ===');
+        console.log('Current strategy:', strategy?.strategy_template?.name);
+        console.log('Onboarding data available:', !!onboardingData);
+        
+        try {
+          console.log('=== MAKING STRATEGY SELECTION API CALL ===');
+          console.log('Company ID:', currentCompanyId);
+          console.log('Onboarding Data structure:', Object.keys(onboardingData || {}));
+          console.log('User object:', user);
+          console.log('User ID:', user?.id);
+          console.log('User email:', user?.email);
+          console.log('User company_id:', user?.company_id);
+          
+          const authToken = apiClient.getAuthToken();
+          console.log('Auth token available:', !!authToken);
+          console.log('Auth token preview:', authToken ? authToken.substring(0, 50) + '...' : 'NONE');
+          
+          // Check if we have authentication
+          if (!authToken) {
+            console.error('❌ NO AUTH TOKEN FOUND');
+            console.error('localStorage auth_token:', localStorage.getItem('auth_token'));
+            console.error('Document cookies:', document.cookie);
+            throw new Error('No authentication token available. Please log in again.');
+          }
+          
+          console.log('✅ Auth token found:', authToken.substring(0, 20) + '...');
+          
+          // Test API accessibility first
+          try {
+            console.log('Testing API accessibility...');
+            const healthCheck = await apiClient.request('/health');
+            console.log('Health check successful:', healthCheck);
+          } catch (healthError) {
+            console.error('Health check failed:', healthError);
+            throw new Error(`API not accessible: ${healthError.message}`);
+          }
+          
+          // Test strategy templates endpoint (should work)
+          console.log('=== TESTING STRATEGY TEMPLATES ENDPOINT ===');
+          console.log('About to call getStrategyTemplates()...');
+          
+          try {
+            const templatesCheck = await apiClient.getStrategyTemplates();
+            console.log('✅ Strategy templates check successful:', templatesCheck.success);
+            console.log('Templates data:', templatesCheck);
+          } catch (templatesError: any) {
+            console.error('❌ Strategy templates failed:', templatesError);
+            console.error('Templates error type:', typeof templatesError);
+            console.error('Templates error message:', templatesError?.message);
+            console.error('Templates error stack:', templatesError?.stack);
+            throw new Error(`Strategy API not working: ${templatesError.message}`);
+          }
+          
+          const newSelection = await apiClient.selectStrategyForCompany(currentCompanyId, onboardingData);
+          
+          console.log('=== STRATEGY SELECTION RESPONSE ===');
+          console.log('Full response:', newSelection);
+          console.log('Success:', newSelection?.success);
+          console.log('Selected strategy:', newSelection?.data?.selected_strategy);
+          
+          if (!newSelection?.success) {
+            throw new Error(`Strategy selection failed: ${JSON.stringify(newSelection)}`);
+          }
+          
+          if (!newSelection?.data?.selected_strategy) {
+            throw new Error(`No strategy returned in response: ${JSON.stringify(newSelection.data)}`);
+          }
+          
+          const currentStrategyKey = strategy?.strategy_template?.template_key;
+          const newStrategyKey = newSelection.data.selected_strategy.template_key;
+          const confidenceScore = newSelection.data.confidence_score;
+          const reasoning = newSelection.data.reasoning;
+          
+          console.log('Current strategy key:', currentStrategyKey);
+          console.log('New recommended strategy key:', newStrategyKey);
+          console.log('Confidence score:', confidenceScore);
+          console.log('Reasoning:', reasoning);
+          
+          if (currentStrategyKey !== newStrategyKey) {
+            // Show prompt to update to better strategy
+            const shouldUpdate = confirm(
+              `A better strategy is available: "${newSelection.data.selected_strategy.name}" ` +
+              `(${Math.round(confidenceScore * 100)}% match).\n\n` +
+              `Would you like to update from "${strategy?.strategy_template?.name}"?\n\n` +
+              `Reason: ${reasoning}`
+            );
+            
+            if (shouldUpdate) {
+              console.log('User confirmed strategy update');
+              toast.success(`Updating to ${newSelection.data.selected_strategy.name}!`, {
+                description: `${Math.round(confidenceScore * 100)}% compatibility match`
+              });
+              
+              // The selectStrategyForCompany call already assigned the new strategy
+              // Just reload the data to reflect the change
+              await loadStrategyData();
+              return;
+            } else {
+              console.log('User declined strategy update');
+              toast.info('Keeping your current strategy', {
+                description: 'You can refresh again anytime to re-evaluate'
+              });
+            }
+          } else {
+            console.log('Current strategy is still the best match');
+            toast.success('Your current strategy is still the best match!', {
+              description: `${Math.round(confidenceScore * 100)}% compatibility`
+            });
+          }
+        } catch (strategyError: any) {
+          console.error('=== STRATEGY SELECTION ERROR ===');
+          console.error('Error object:', strategyError);
+          console.error('Error message:', strategyError?.message);
+          console.error('Error response:', strategyError?.response);
+          console.error('Full error:', JSON.stringify(strategyError, null, 2));
+          
+          // Better error handling
+          let errorMessage = 'Could not re-evaluate strategy';
+          let errorTitle = 'Strategy Refresh Failed';
+          
+          if (strategyError?.message) {
+            if (strategyError.message.includes('Not authenticated') || strategyError.message.includes('401') || strategyError.message.includes('403')) {
+              errorTitle = 'Authentication Issue';
+              errorMessage = 'Please refresh the page and try logging in again.';
+            } else if (strategyError.message.includes('404') || strategyError.message.includes('Endpoint not found')) {
+              errorTitle = 'Feature Not Available';
+              errorMessage = 'Strategy re-evaluation is temporarily unavailable.';
+            } else if (strategyError.message.includes('500')) {
+              errorTitle = 'Server Error';
+              errorMessage = 'The server is having issues. Please try again in a moment.';
+            } else if (strategyError.message.includes('Network error') || strategyError.message.includes('fetch')) {
+              errorTitle = 'Connection Error';
+              errorMessage = 'Cannot connect to server. Please check your internet connection.';
+            } else {
+              // Ensure we don't show strategy names as error messages
+              const cleanMessage = strategyError.message;
+              if (cleanMessage && !cleanMessage.toLowerCase().includes('builder') && !cleanMessage.toLowerCase().includes('dominator')) {
+                errorMessage = `Error: ${cleanMessage}`;
+              } else {
+                errorMessage = 'An unexpected error occurred. Please try again.';
+              }
+            }
+          }
+          
+          toast.error(errorTitle, {
+            description: errorMessage
+          });
+        }
+      } else {
+        console.log('No onboarding data available for intelligent refresh');
+        toast.info('Strategy refreshed', {
+          description: 'Complete your onboarding for intelligent strategy recommendations'
+        });
+      }
+      
+      // Always reload current data
+      await loadStrategyData();
+      
+    } catch (error: any) {
+      console.error('Refresh failed:', error);
+      toast.error('Refresh failed', {
+        description: error.message || 'Please try again'
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const getComplexityColor = (complexity: string) => {
@@ -270,15 +447,73 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
       setRefreshing(true);
       setError(null);
       
-      await apiClient.assignDefaultStrategy(currentCompanyId);
+      console.log('=== STRATEGY SELECTION DEBUG ===');
+      console.log('Company ID:', currentCompanyId);
+      console.log('Company Data:', companyData);
+      console.log('Onboarding Data:', onboardingData);
+      
+      // Try intelligent strategy selection with onboarding data, fallback to default if endpoints don't exist
+      if (onboardingData) {
+        console.log('Attempting intelligent strategy selection with onboarding data');
+        try {
+          const strategySelection = await apiClient.selectStrategyForCompany(currentCompanyId, onboardingData);
+          console.log('Strategy selection result:', strategySelection);
+          
+          toast.success(`Strategy Selected: ${strategySelection.data.selected_strategy.name}`, {
+            description: `Confidence: ${Math.round(strategySelection.data.confidence_score * 100)}% - ${strategySelection.data.reasoning}`
+          });
+        } catch (strategyError: any) {
+          console.warn('Intelligent strategy selection failed, trying default assignment:', strategyError);
+          if (strategyError.message?.includes('404') || strategyError.message?.includes('Endpoint not found')) {
+            try {
+              await apiClient.assignDefaultStrategy(currentCompanyId);
+              toast.success('Default strategy assigned', {
+                description: 'Strategy endpoints not available - using fallback assignment'
+              });
+            } catch (defaultError: any) {
+              console.error('Default strategy assignment also failed:', defaultError);
+              throw new Error('Strategy system not available. Please contact support.');
+            }
+          } else {
+            throw strategyError;
+          }
+        }
+      } else {
+        console.log('No onboarding data available, using default strategy assignment');
+        try {
+          await apiClient.assignDefaultStrategy(currentCompanyId);
+          toast.success('Default strategy assigned', {
+            description: 'Complete your onboarding for personalized strategy selection'
+          });
+        } catch (defaultError: any) {
+          console.error('Default strategy assignment failed:', defaultError);
+          if (defaultError.message?.includes('404') || defaultError.message?.includes('Endpoint not found')) {
+            throw new Error('Strategy system not yet implemented. Database setup required.');
+          } else {
+            throw defaultError;
+          }
+        }
+      }
       
       // Reload strategy data after assignment
       await loadStrategyData();
     } catch (err: any) {
       console.error('Failed to generate strategy:', err);
       setError(err.message || 'Failed to generate strategy');
+      toast.error('Strategy generation failed', {
+        description: err.message || 'Please try again'
+      });
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const handleConfirmNavigation = () => {
+    if (confirmDialog.templateData) {
+      // Set template data in context
+      setSelectedTemplate(confirmDialog.templateData);
+      // Navigate to create page
+      router.push('/content/create');
     }
   };
 
@@ -367,18 +602,27 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
           <p className="text-muted-foreground mb-4">
             No content strategy assigned yet. Let's create one based on your company profile.
           </p>
-          <Button 
-            onClick={handleGenerateStrategy}
-            disabled={refreshing}
-            className="w-full"
-          >
-            {refreshing ? (
-              <RefreshCw className="w-4 h-4 animate-spin mr-2" />
-            ) : (
-              <Target className="w-4 h-4 mr-2" />
-            )}
-            Generate Strategy
-          </Button>
+          {error && error.includes('not yet implemented') ? (
+            <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-4">
+              <p className="text-blue-800 text-sm">
+                <strong>Coming Soon:</strong> The intelligent strategy selection system is being developed. 
+                For now, you can create content manually using templates.
+              </p>
+            </div>
+          ) : (
+            <Button 
+              onClick={handleGenerateStrategy}
+              disabled={refreshing}
+              className="w-full"
+            >
+              {refreshing ? (
+                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Target className="w-4 h-4 mr-2" />
+              )}
+              Generate Strategy
+            </Button>
+          )}
         </CardContent>
       </Card>
     );
@@ -411,6 +655,7 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
               size="sm" 
               onClick={handleRefresh}
               disabled={refreshing}
+              title="Re-evaluate strategy based on your current onboarding data"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
             </Button>
@@ -493,111 +738,41 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                   console.log('Template ID:', item.content_template?.template_key);
                   console.log('Template Key:', item.content_template?.template_key);
                   
+                  const handleTemplateClick = () => {
+                    const templateData = {
+                      id: item.content_template_id,
+                      template_name: item.content_template.template_name,
+                      template_emoji: item.content_template.template_emoji,
+                      template_key: item.content_template.template_key,
+                      prompt_content: item.content_template.prompt_content,
+                      template_description: item.content_template.template_description,
+                      strategyPercentage: item.percentage,
+                      companyId: currentCompanyId || ''
+                    };
+                    
+                    // Show confirmation dialog
+                    setConfirmDialog({
+                      open: true,
+                      templateData
+                    });
+                  };
+                  
+                  
                   return (
                 <div key={item.id} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <div className="flex items-center space-x-2 cursor-pointer hover:bg-muted/50 rounded p-1 -m-1">
-                          <span className="text-sm">
-                            {item.content_template.template_emoji}
-                          </span>
-                          <span className="text-sm font-medium hover:text-primary">
-                            {item.content_template.template_name}
-                          </span>
-                          <Eye className="w-3 h-3 text-muted-foreground" />
-                        </div>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
-                        <DialogHeader>
-                          <DialogTitle className="flex items-center space-x-2">
-                            <span>{item.content_template.template_emoji}</span>
-                            <span>{item.content_template.template_name}</span>
-                          </DialogTitle>
-                          <DialogDescription>
-                            {item.content_template.template_description}
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4">
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <h4 className="font-medium">Content Generation Prompt:</h4>
-                              {companyData ? (
-                                <Badge variant="secondary" className={`text-xs ${onboardingData ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                                  {onboardingData ? 'Fully Personalized' : 'Partially Personalized'}
-                                </Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-xs">
-                                  Template View
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="bg-muted p-3 rounded-md text-sm max-h-96 overflow-y-auto">
-                              <pre className="whitespace-pre-wrap font-mono">
-                                {companyData && item.content_template.prompt_content
-                                  ? apiClient.replacePromptVariables(
-                                      item.content_template.prompt_content,
-                                      companyData,
-                                      onboardingData
-                                    )
-                                  : item.content_template.prompt_content || 'No prompt content available'
-                                }
-                              </pre>
-                            </div>
-                            {!companyData ? (
-                              <div className="text-xs text-muted-foreground mt-2 space-y-1">
-                                <p>ℹ️ No company data available for personalization.</p>
-                                <p className="text-red-500">Debug: CompanyData={companyData ? 'Present' : 'Missing'}, OnboardingData={onboardingData ? 'Present' : 'Missing'}</p>
-                              </div>
-                            ) : !onboardingData ? (
-                              <div className="text-xs text-muted-foreground mt-2 space-y-1">
-                                <p>⚠️ Using basic company info. Complete onboarding for full personalization.</p>
-                                <p className="text-blue-500">Some variables replaced with company data and defaults.</p>
-                              </div>
-                            ) : (
-                              <p className="text-xs text-green-600 mt-2">
-                                ✅ Prompt fully personalized with your business data
-                              </p>
-                            )}
-                          </div>
-                          <div>
-                            <h4 className="font-medium mb-2">Usage in Strategy:</h4>
-                            <p className="text-sm text-muted-foreground">
-                              This content type represents <strong>{item.percentage}%</strong> of your content strategy mix.
-                            </p>
-                          </div>
-                          
-                          {/* Generate Content Section */}
-                          <div className="border-t pt-4">
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <h4 className="font-medium text-sm">Ready to Generate Content</h4>
-                                <p className="text-xs text-muted-foreground">
-                                  Create AI-powered content using this personalized prompt
-                                </p>
-                              </div>
-                              <Button 
-                                className="h-9 px-4"
-                                onClick={() => handleDirectGenerate(item)}
-                                disabled={generatingItems.has(item.content_template_id)}
-                              >
-                                {generatingItems.has(item.content_template_id) ? (
-                                  <>
-                                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                                    Generating...
-                                  </>
-                                ) : (
-                                  <>
-                                    <Sparkles className="w-4 h-4 mr-2" />
-                                    Generate Content
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+                    <div 
+                      className="flex items-center space-x-2 cursor-pointer hover:bg-muted/50 rounded p-1 -m-1"
+                      onClick={handleTemplateClick}
+                    >
+                      <span className="text-sm">
+                        {item.content_template.template_emoji}
+                      </span>
+                      <span className="text-sm font-medium hover:text-primary">
+                        {item.content_template.template_name}
+                      </span>
+                      <Eye className="w-3 h-3 text-muted-foreground" />
+                    </div>
                     
                     {/* Actions - Just show percentage */}
                     <div className="flex items-center">
@@ -639,6 +814,17 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
           Strategy assigned on {new Date(strategy.assigned_at).toLocaleDateString()}
         </div>
       </CardContent>
+
+      {/* Template Selection Confirmation Dialog */}
+      <ConfirmationDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog({ open })}
+        title={`Create ${confirmDialog.templateData?.template_name} Content?`}
+        description={`This will take you to the content editor where you can customize and generate your ${confirmDialog.templateData?.template_name.toLowerCase()} content.\n\nYou'll be able to:\n• Customize platform settings\n• Add custom instructions\n• Preview the personalized prompt\n• Generate AI-powered content`}
+        confirmText="Continue to Editor"
+        cancelText="Cancel"
+        onConfirm={handleConfirmNavigation}
+      />
 
       {/* Generated Content Modal */}
       <Dialog open={showGeneratedContent} onOpenChange={setShowGeneratedContent}>

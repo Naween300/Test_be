@@ -352,7 +352,23 @@ class ApiClient {
         } else if (errorData.message) {
           errorMessage = errorData.message;
         } else if (errorData.error) {
-          errorMessage = errorData.error;
+          // Handle structured error objects from our backend
+          if (typeof errorData.error === 'object') {
+            if (errorData.error.details && Array.isArray(errorData.error.details)) {
+              // Show specific field validation errors
+              errorMessage = errorData.error.details.map((detail: any) => 
+                `${detail.field}: ${detail.message}`
+              ).join(', ');
+            } else if (errorData.error.message) {
+              // Use the error message from the structured error
+              errorMessage = errorData.error.message;
+            } else {
+              // Fallback to JSON string representation
+              errorMessage = JSON.stringify(errorData.error);
+            }
+          } else {
+            errorMessage = String(errorData.error);
+          }
         } else {
           // If the entire error response is an array
           if (Array.isArray(errorData)) {
@@ -688,6 +704,47 @@ class ApiClient {
       '{business_name}': step1.businessName || companyData.name || companyData.business_name || '',
       '{company_name}': step1.businessName || companyData.name || companyData.business_name || '',
       '{brand_name}': step1.businessName || companyData.name || companyData.business_name || '',
+      
+      // NEW FORMAT: Direct onboarding data structure access
+      '{businessClassification.businessName}': step1.businessName || companyData.name || '',
+      '{businessClassification.businessType}': step1.businessType || step1.business_type || '',
+      '{businessClassification.industry}': step1.industry || '',
+      '{businessClassification.locationType}': step1.locationType || step1.location_type || '',
+      '{businessClassification.location}': step1.location || step1.location_details || '',
+      
+      // Offering Details
+      '{offeringDetails.selectedProductTypes}': step2.selectedProductTypes?.join(', ') || 'products',
+      '{offeringDetails.selectedServiceTypes}': step2.selectedServiceTypes?.join(', ') || '',
+      '{offeringDetails.productPriceRange}': step2.productPriceRange || '',
+      '{offeringDetails.servicePriceRange}': step2.servicePriceRange || '',
+      '{offeringDetails.selectedProductChannels}': step2.selectedProductChannels?.join(', ') || '',
+      '{offeringDetails.selectedServiceDelivery}': step2.selectedServiceDelivery?.join(', ') || '',
+      
+      // Market Intelligence
+      '{marketIntelligence.customerType}': step3.customerType || step3.customer_type || '',
+      '{marketIntelligence.selectedIdealCustomers}': step3.selectedIdealCustomers?.join(', ') || '',
+      '{marketIntelligence.customerChallenge}': step3.customerChallenge || step3.customer_challenge || '',
+      '{marketIntelligence.selectedContentTopics}': step3.selectedContentTopics?.join(', ') || '',
+      
+      // Goals & Brand Identity
+      '{goalsBrandIdentity.mainGoal}': step4.mainGoal || step4.main_goal || '',
+      '{goalsBrandIdentity.goalRankings}': step4.goalRankings?.map(g => g.label || g.value).join(', ') || '',
+      '{goalsBrandIdentity.selectedPersonality}': step4.selectedPersonality?.join(', ') || '',
+      '{goalsBrandIdentity.selectedDifferentiators}': step4.selectedDifferentiators?.join(', ') || '',
+      
+      // Brand Setup
+      '{brandSetup.primaryColor}': step6.primaryColor || step6.primary_color || '',
+      '{brandSetup.secondaryColor}': step6.secondaryColor || step6.secondary_color || '',
+      '{brandSetup.website}': step6.website || '',
+      '{brandSetup.phone}': step6.phone || '',
+      '{brandSetup.socialHandles}': step6.socialHandles || step6.social_handles || '',
+      
+      // Optimization Settings
+      '{optimizationSettings.teamSize}': step5.teamSize || step5.team_size || '',
+      '{optimizationSettings.businessAge}': step5.businessAge || step5.business_age || '',
+      '{optimizationSettings.budget}': step5.budget?.toString() || step5.monthly_budget?.toString() || '',
+      '{optimizationSettings.projectTimeline}': step5.projectTimeline || step5.project_timeline || '',
+      '{optimizationSettings.resultsTimeline}': step5.resultsTimeline || step5.results_timeline || '',
       '{business_category}': step1.businessType || step1.business_type || companyData.business_type || '',
       '{business_offering}': (() => {
         // Get business type from multiple possible sources
@@ -761,9 +818,14 @@ class ApiClient {
       '{project_timeline}': step5.projectTimeline || step5.project_timeline || '',
       '{results_timeline}': step5.resultsTimeline || step5.results_timeline || '',
 
-      // Additional common variables
-      
-      // Additional variables to prevent future placeholders - removed due to duplicates
+      // Rules file placeholders (will be replaced by platform-specific logic)
+      '{rules_file.caption_length}': 'platform-specific rules',
+      '{rules_file.hashtag_count}': 'platform-specific count', 
+      '{rules_file.emoji_rules}': 'platform-specific emoji rules',
+      '{rules_file.brand_mention_frequency}': 'platform-specific mention frequency',
+      '{rules_file.product_mention_rules}': 'platform-specific product rules',
+      '{rules_file.tone_style}': 'platform-specific tone',
+      '{rules_file.call_to_action_style}': 'platform-specific CTA style'
     };
 
     // Replace all variables

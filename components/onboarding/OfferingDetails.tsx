@@ -1,91 +1,90 @@
 'use client';
 
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Slider } from '@/components/ui/slider';
-import { ArrowLeft, ArrowRight, Package, Wrench } from 'lucide-react';
+import { useForm, Controller } from 'react-hook-form';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
+// Product options
 const productTypes = [
-  { value: 'physical', label: 'Physical goods', emoji: '📦' },
-  { value: 'digital', label: 'Digital products', emoji: '💻' },
-  { value: 'software', label: 'Software/Apps', emoji: '📱' },
-  { value: 'educational', label: 'Educational materials', emoji: '📚' },
-  { value: 'creative', label: 'Creative assets', emoji: '🎨' },
-  { value: 'food', label: 'Food/Beverages', emoji: '🍽' },
-  { value: 'fashion', label: 'Fashion/Apparel', emoji: '👕' },
-  { value: 'home', label: 'Home goods', emoji: '🏠' }
+  { value: 'physical_goods', label: '🛍️ Physical goods' },
+  { value: 'digital_products', label: '💻 Digital products' },
+  { value: 'software_apps', label: '📱 Software/Apps' },
+  { value: 'educational_materials', label: '📚 Educational materials' },
+  { value: 'creative_assets', label: '🎨 Creative assets' },
+  { value: 'food_beverages', label: '🍽️ Food/Beverages' },
+  { value: 'fashion_apparel', label: '👕 Fashion/Apparel' },
+  { value: 'home_goods', label: '🏠 Home goods' },
 ];
 
-const productChannels = [
-  { value: 'store', label: 'Physical store', emoji: '🏪' },
-  { value: 'online', label: 'Online store', emoji: '🌐' },
-  { value: 'mobile', label: 'Mobile app', emoji: '📱' },
-  { value: 'marketplace', label: 'Marketplaces', emoji: '🛒' },
-  { value: 'direct', label: 'Direct sales', emoji: '📞' },
-  { value: 'wholesale', label: 'Wholesale/B2B', emoji: '🤝' }
+const productSalesChannels = [
+  { value: 'physical_store', label: '🏪 Physical store' },
+  { value: 'online_store', label: '🌐 Online store' },
+  { value: 'mobile_app', label: '📱 Mobile app' },
+  { value: 'marketplaces', label: '🛒 Marketplaces (Amazon, Etsy)' },
+  { value: 'direct_sales', label: '📞 Direct sales' },
+  { value: 'wholesale_b2b', label: '🤝 Wholesale/B2B' },
 ];
 
-const purchaseFrequency = [
-  { value: 'once', label: 'Once and done', emoji: '💰' },
-  { value: 'repeat', label: 'Regularly (repeat)', emoji: '🔄' },
-  { value: 'bulk', label: 'In bulk/wholesale', emoji: '📦' },
-  { value: 'seasonal', label: 'Seasonally', emoji: '🎁' },
-  { value: 'subscription', label: 'On subscription', emoji: '📅' }
+const customerPurchasePatterns = [
+  { value: 'once', label: '💰 Once and done' },
+  { value: 'regularly', label: '🔄 Regularly (repeat purchases)' },
+  { value: 'bulk', label: '📦 In bulk/wholesale' },
+  { value: 'seasonally', label: '🎁 Seasonally' },
+  { value: 'subscription', label: '📅 On subscription' },
 ];
 
 const productPriceRanges = [
-  { value: 'under25', label: 'Under $25', emoji: '💵' },
-  { value: '25-100', label: '$25-$100', emoji: '💰' },
-  { value: '100-500', label: '$100-$500', emoji: '💎' },
-  { value: '500plus', label: '$500+', emoji: '🏆' },
-  { value: 'varies', label: 'Varies widely', emoji: '📊' }
+  { value: 'under_25', label: '💵 Under $25' },
+  { value: '25_100', label: '💰 $25-$100' },
+  { value: '100_500', label: '💎 $100-$500' },
+  { value: '500_plus', label: '🏆 $500+' },
+  { value: 'varies', label: '📊 Varies widely' },
 ];
 
+// Service options
 const serviceTypes = [
-  { value: 'consulting', label: 'Consulting/Advisory', emoji: '🤝' },
-  { value: 'technical', label: 'Technical services', emoji: '🔧' },
-  { value: 'creative', label: 'Creative services', emoji: '🎨' },
-  { value: 'education', label: 'Education/Training', emoji: '📚' },
-  { value: 'healthcare', label: 'Healthcare services', emoji: '🏥' },
-  { value: 'professional', label: 'Professional services', emoji: '💼' },
-  { value: 'home', label: 'Home services', emoji: '🏠' },
-  { value: 'digital', label: 'Digital services', emoji: '💻' }
+  { value: 'consulting', label: '🤝 Consulting/Advisory' },
+  { value: 'technical', label: '🔧 Technical services' },
+  { value: 'creative', label: '🎨 Creative services' },
+  { value: 'education', label: '📚 Education/Training' },
+  { value: 'healthcare', label: '🏥 Healthcare services' },
+  { value: 'professional', label: '💼 Professional services' },
+  { value: 'home', label: '🏠 Home services' },
+  { value: 'digital', label: '💻 Digital services' },
 ];
 
-const serviceDelivery = [
-  { value: 'inperson', label: 'In-person/on-site', emoji: '🏢' },
-  { value: 'virtual', label: 'Virtual/online', emoji: '💻' },
-  { value: 'phone', label: 'Phone consultations', emoji: '📞' },
-  { value: 'video', label: 'Video calls', emoji: '🎥' },
-  { value: 'mobile', label: 'Mobile app', emoji: '📱' },
-  { value: 'location', label: 'At your location', emoji: '🏪' }
+const serviceDeliveryMethods = [
+  { value: 'in_person', label: '🏢 In-person/on-site' },
+  { value: 'virtual', label: '💻 Virtual/online' },
+  { value: 'phone', label: '📞 Phone consultations' },
+  { value: 'video', label: '🎥 Video calls' },
+  { value: 'mobile_app', label: '📱 Mobile app' },
+  { value: 'at_location', label: '🏪 At your location' },
 ];
 
-const serviceEngagement = [
-  { value: 'project', label: 'One-time project', emoji: '⚡' },
-  { value: 'retainer', label: 'Ongoing retainer', emoji: '🔄' },
-  { value: 'package', label: 'Package/program', emoji: '📅' },
-  { value: 'hourly', label: 'Hourly consultation', emoji: '🎯' },
-  { value: 'custom', label: 'Custom contracts', emoji: '📊' },
-  { value: 'subscription', label: 'Subscription model', emoji: '🔄' }
+const serviceEngagementTypes = [
+  { value: 'one_time', label: '⚡ One-time project' },
+  { value: 'retainer', label: '🔄 Ongoing retainer' },
+  { value: 'package', label: '📅 Package/program' },
+  { value: 'hourly', label: '🎯 Hourly consultation' },
+  { value: 'custom', label: '📊 Custom contracts' },
+  { value: 'subscription', label: '🔄 Subscription model' },
 ];
 
 const servicePriceRanges = [
-  { value: 'under500', label: 'Under $500', emoji: '💵' },
-  { value: '500-2500', label: '$500-$2,500', emoji: '💰' },
-  { value: '2500-10000', label: '$2,500-$10,000', emoji: '💎' },
-  { value: '10000plus', label: '$10,000+', emoji: '🏆' },
-  { value: 'varies', label: 'Varies by project', emoji: '📊' }
+  { value: 'under_500', label: '💵 Under $500' },
+  { value: '500_2500', label: '💰 $500-$2,500' },
+  { value: '2500_10000', label: '💎 $2,500-$10,000' },
+  { value: '10000_plus', label: '🏆 $10,000+' },
+  { value: 'varies', label: '📊 Varies by project' },
 ];
 
-const connectionTypes = [
-  { value: 'services-support-products', label: 'Services support product sales', emoji: '🔗' },
-  { value: 'products-support-services', label: 'Products support service delivery', emoji: '📦' },
-  { value: 'separate', label: 'Completely separate offerings', emoji: '🎯' },
-  { value: 'bundled', label: 'Bundled together', emoji: '🔄' },
-  { value: 'custom-products', label: 'Services create custom products', emoji: '💡' }
+// Both
+const productsServicesConnections = [
+  { value: 'services_support_products', label: '🔗 Services support product sales' },
+  { value: 'products_support_services', label: '📦 Products support service delivery' },
+  { value: 'separate', label: '🎯 Completely separate offerings' },
+  { value: 'bundled', label: '🔄 Bundled together' },
+  { value: 'custom_products', label: '💡 Services create custom products' },
 ];
 
 interface OfferingDetailsProps {
@@ -97,385 +96,432 @@ interface OfferingDetailsProps {
 }
 
 export default function OfferingDetails({ onNext, onPrevious, data, businessType, loading = false }: OfferingDetailsProps) {
-  const [selectedProductTypes, setSelectedProductTypes] = useState(data?.selectedProductTypes || []);
-  const [selectedProductChannels, setSelectedProductChannels] = useState(data?.selectedProductChannels || []);
-  const [productFrequency, setProductFrequency] = useState(data?.productFrequency || '');
-  const [productPriceRange, setProductPriceRange] = useState(data?.productPriceRange || '');
-  
-  const [selectedServiceTypes, setSelectedServiceTypes] = useState(data?.selectedServiceTypes || []);
-  const [selectedServiceDelivery, setSelectedServiceDelivery] = useState(data?.selectedServiceDelivery || []);
-  const [serviceEngagementType, setServiceEngagementType] = useState(data?.serviceEngagementType || '');
-  const [servicePriceRange, setServicePriceRange] = useState(data?.servicePriceRange || '');
-  
-  const [primaryFocus, setPrimaryFocus] = useState(data?.primaryFocus || [50]);
-  const [connectionType, setConnectionType] = useState(data?.connectionType || '');
-
-  const toggleSelection = (value: string, selected: string[], setSelected: (items: string[]) => void, maxItems = 3) => {
-    if (selected.includes(value)) {
-      setSelected(selected.filter(item => item !== value));
-    } else if (selected.length < maxItems) {
-      setSelected([...selected, value]);
+  const { control, handleSubmit, watch, setValue, formState: { errors, isValid } } = useForm({
+    mode: 'onChange',
+    defaultValues: {
+      ...data,
+      business_offering: businessType || data?.business_offering,
     }
-  };
+  });
 
-  const handleNext = () => {
-    const formData: any = {};
+  const formValues = watch();
+  const businessOffering = businessType || formValues.business_offering;
 
-    if (businessType === 'products' || businessType === 'both') {
-      formData.selectedProductTypes = selectedProductTypes;
-      formData.selectedProductChannels = selectedProductChannels;
-      formData.productFrequency = productFrequency;
-      formData.productPriceRange = productPriceRange;
-    }
-
-    if (businessType === 'services' || businessType === 'both') {
-      formData.selectedServiceTypes = selectedServiceTypes;
-      formData.selectedServiceDelivery = selectedServiceDelivery;
-      formData.serviceEngagementType = serviceEngagementType;
-      formData.servicePriceRange = servicePriceRange;
-    }
-
-    if (businessType === 'both') {
-      formData.primaryFocus = primaryFocus;
-      formData.connectionType = connectionType;
-    }
-
-    onNext(formData);
-  };
-
-  const isValid = () => {
-    if (businessType === 'products') {
-      return selectedProductTypes.length > 0 && selectedProductChannels.length > 0 && productFrequency && productPriceRange;
-    }
-    if (businessType === 'services') {
-      return selectedServiceTypes.length > 0 && selectedServiceDelivery.length > 0 && serviceEngagementType && servicePriceRange;
-    }
-    if (businessType === 'both') {
-      return selectedProductTypes.length > 0 && selectedProductChannels.length > 0 && productFrequency && productPriceRange &&
-             selectedServiceTypes.length > 0 && selectedServiceDelivery.length > 0 && serviceEngagementType && servicePriceRange &&
-             connectionType;
-    }
-    return false;
+  const onSubmit = (values: any) => {
+    // Convert to match existing structure
+    const output = {
+      selectedProductTypes: values.product_types || [],
+      selectedProductChannels: values.product_sales_channels || [],
+      productFrequency: values.customer_purchase_pattern || '',
+      productPriceRange: values.product_price_range || '',
+      selectedServiceTypes: values.service_types || [],
+      selectedServiceDelivery: values.service_delivery_methods || [],
+      serviceEngagementType: values.service_engagement_type || '',
+      servicePriceRange: values.service_price_range || '',
+      primaryFocus: values.primary_focus ? [values.primary_focus === 'mostly_products' ? 0 : values.primary_focus === 'mostly_services' ? 100 : 50] : [50],
+      connectionType: values.products_services_connection || '',
+    };
+    onNext(output);
   };
 
   return (
-    <div className="space-y-8">
-      {/* Product Questions */}
-      {(businessType === 'products' || businessType === 'both') && (
-        <div className="space-y-6">
-          <div className="flex items-center space-x-2 mb-4">
-            <Package className="w-6 h-6 text-primary" />
-            <h3 className="text-xl font-semibold">Product Details</h3>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-medium mb-3">What type of products do you sell? (max 3)</h4>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {productTypes.map((type) => (
-                <Card
-                  key={type.value}
-                  className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                    selectedProductTypes.includes(type.value)
-                      ? 'ring-2 ring-primary bg-primary/5'
-                      : 'hover:bg-muted/50'
-                  } ${selectedProductTypes.length >= 3 && !selectedProductTypes.includes(type.value) ? 'opacity-50' : ''}`}
-                  onClick={() => toggleSelection(type.value, selectedProductTypes, setSelectedProductTypes, 3)}
-                >
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg mb-1">{type.emoji}</div>
-                    <div className={`text-sm font-medium ${
-                      selectedProductTypes.includes(type.value) ? 'text-primary' : 'text-foreground'
-                    }`}>
-                      {type.label}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-sm mt-2">Selected: {selectedProductTypes.length}/3</p>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-medium mb-3">Where do customers buy your products?</h4>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {productChannels.map((channel) => (
-                <Card
-                  key={channel.value}
-                  className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                    selectedProductChannels.includes(channel.value)
-                      ? 'ring-2 ring-primary bg-primary/5'
-                      : 'hover:bg-muted/50'
-                  }`}
-                  onClick={() => toggleSelection(channel.value, selectedProductChannels, setSelectedProductChannels, 6)}
-                >
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg mb-1">{channel.emoji}</div>
-                    <div className={`text-sm font-medium ${
-                      selectedProductChannels.includes(channel.value) ? 'text-primary' : 'text-foreground'
-                    }`}>
-                      {channel.label}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <h4 className="text-lg font-medium mb-3">Your typical customer buys:</h4>
-              <div className="space-y-2">
-                {purchaseFrequency.map((freq) => (
-                  <Card
-                    key={freq.value}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      productFrequency === freq.value
-                        ? 'ring-2 ring-primary bg-primary/5'
-                        : 'hover:bg-muted/50'
-                    }`}
-                    onClick={() => setProductFrequency(freq.value)}
-                  >
-                    <CardContent className="p-3 flex items-center space-x-3">
-                      <span className="text-lg">{freq.emoji}</span>
-                      <span className={`text-sm font-medium ${
-                        productFrequency === freq.value ? 'text-primary' : 'text-foreground'
-                      }`}>
-                        {freq.label}
-                      </span>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-lg font-medium mb-3">Product price range:</h4>
-              <div className="space-y-2">
-                {productPriceRanges.map((range) => (
-                  <Card
-                    key={range.value}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      productPriceRange === range.value
-                        ? 'ring-2 ring-primary bg-primary/5'
-                        : 'hover:bg-muted/50'
-                    }`}
-                    onClick={() => setProductPriceRange(range.value)}
-                  >
-                    <CardContent className="p-3 flex items-center space-x-3">
-                      <span className="text-lg">{range.emoji}</span>
-                      <span className={`text-sm font-medium ${
-                        productPriceRange === range.value ? 'text-primary' : 'text-foreground'
-                      }`}>
-                        {range.label}
-                      </span>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Service Questions */}
-      {(businessType === 'services' || businessType === 'both') && (
-        <div className="space-y-6">
-          <div className="flex items-center space-x-2 mb-4">
-            <Wrench className="w-6 h-6 text-primary" />
-            <h3 className="text-xl font-semibold">Service Details</h3>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-medium mb-3">What type of services do you provide? (max 3)</h4>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {serviceTypes.map((type) => (
-                <Card
-                  key={type.value}
-                  className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                    selectedServiceTypes.includes(type.value)
-                      ? 'ring-2 ring-primary bg-primary/5'
-                      : 'hover:bg-muted/50'
-                  }`}
-                  onClick={() => toggleSelection(type.value, selectedServiceTypes, setSelectedServiceTypes, 3)}
-                >
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg mb-1">{type.emoji}</div>
-                    <div className={`text-sm font-medium ${
-                      selectedServiceTypes.includes(type.value) ? 'text-primary' : 'text-foreground'
-                    }`}>
-                      {type.label}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-sm mt-2">Selected: {selectedServiceTypes.length}/3</p>
-          </div>
-
-          <div>
-            <h4 className="text-lg font-medium mb-3">How do you deliver your services?</h4>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {serviceDelivery.map((delivery) => (
-                <Card
-                  key={delivery.value}
-                  className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                    selectedServiceDelivery.includes(delivery.value)
-                      ? 'ring-2 ring-primary bg-primary/5'
-                      : 'hover:bg-muted/50'
-                  }`}
-                  onClick={() => toggleSelection(delivery.value, selectedServiceDelivery, setSelectedServiceDelivery, 6)}
-                >
-                  <CardContent className="p-3 text-center">
-                    <div className="text-lg mb-1">{delivery.emoji}</div>
-                    <div className={`text-sm font-medium ${
-                      selectedServiceDelivery.includes(delivery.value) ? 'text-primary' : 'text-foreground'
-                    }`}>
-                      {delivery.label}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <h4 className="text-lg font-medium mb-3">Your typical service engagement:</h4>
-              <div className="space-y-2">
-                {serviceEngagement.map((engagement) => (
-                  <Card
-                    key={engagement.value}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      serviceEngagementType === engagement.value
-                        ? 'ring-2 ring-primary bg-primary/5'
-                        : 'hover:bg-muted/50'
-                    }`}
-                    onClick={() => setServiceEngagementType(engagement.value)}
-                  >
-                    <CardContent className="p-3 flex items-center space-x-3">
-                      <span className="text-lg">{engagement.emoji}</span>
-                      <span className={`text-sm font-medium ${
-                        serviceEngagementType === engagement.value ? 'text-primary' : 'text-foreground'
-                      }`}>
-                        {engagement.label}
-                      </span>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-lg font-medium mb-3">Service price range:</h4>
-              <div className="space-y-2">
-                {servicePriceRanges.map((range) => (
-                  <Card
-                    key={range.value}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                      servicePriceRange === range.value
-                        ? 'ring-2 ring-primary bg-primary/5'
-                        : 'hover:bg-muted/50'
-                    }`}
-                    onClick={() => setServicePriceRange(range.value)}
-                  >
-                    <CardContent className="p-3 flex items-center space-x-3">
-                      <span className="text-lg">{range.emoji}</span>
-                      <span className={`text-sm font-medium ${
-                        servicePriceRange === range.value ? 'text-primary' : 'text-foreground'
-                      }`}>
-                        {range.label}
-                      </span>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Both Products and Services */}
-      {businessType === 'both' && (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      {/* Products Section */}
+      {(businessOffering === 'products' || businessOffering === 'both') && (
         <div className="space-y-6">
           <div>
-            <h3 className="text-xl font-semibold mb-4">Business Focus</h3>
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-lg font-medium mb-3">Primary focus between products and services:</h4>
-                <div className="flex items-center space-x-4 mb-2">
-                  <span className="text-sm font-medium">Products</span>
-                  <div className="flex-1">
-                    <Slider
-                      value={primaryFocus}
-                      onValueChange={setPrimaryFocus}
-                      max={100}
-                      step={10}
-                      className="w-full"
-                    />
-                  </div>
-                  <span className="text-sm font-medium">Services</span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {primaryFocus[0] <= 30 ? 'Primarily products' : 
-                   primaryFocus[0] >= 70 ? 'Primarily services' : 
-                   'Balanced mix'}
-                </p>
-              </div>
-
-              <div>
-                <h4 className="text-lg font-medium mb-3">How do your products and services connect?</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {connectionTypes.map((connection) => (
-                    <Card
-                      key={connection.value}
-                      className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                        connectionType === connection.value
-                          ? 'ring-2 ring-primary bg-primary/5'
-                          : 'hover:bg-muted/50'
+            <label className="block text-sm font-medium text-foreground mb-2">
+              What type of products do you sell? <span className="text-gray-400">(Select up to 3)</span> *
+            </label>
+            <Controller
+              name="product_types"
+              control={control}
+              rules={{ required: businessOffering === 'products' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {productTypes.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => {
+                        const arr = field.value || [];
+                        if (arr.includes(option.value)) {
+                          field.onChange(arr.filter((v: string) => v !== option.value));
+                        } else if (arr.length < 3) {
+                          field.onChange([...(arr || []), option.value]);
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value?.includes(option.value)
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
                       }`}
-                      onClick={() => setConnectionType(connection.value)}
                     >
-                      <CardContent className="p-4">
-                        <div className="flex items-center space-x-3">
-                          <span className="text-lg">{connection.emoji}</span>
-                          <span className={`text-sm font-medium ${
-                            connectionType === connection.value ? 'text-primary' : 'text-foreground'
-                          }`}>
-                            {connection.label}
-                          </span>
-                        </div>
-                      </CardContent>
-                    </Card>
+                      {option.label}
+                    </button>
                   ))}
                 </div>
-              </div>
-            </div>
+              )}
+            />
+            {errors.product_types && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select at least one product type
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Where do customers buy your products? *
+            </label>
+            <Controller
+              name="product_sales_channels"
+              control={control}
+              rules={{ required: businessOffering === 'products' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {productSalesChannels.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => {
+                        const arr = field.value || [];
+                        if (arr.includes(option.value)) {
+                          field.onChange(arr.filter((v: string) => v !== option.value));
+                        } else {
+                          field.onChange([...(arr || []), option.value]);
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value?.includes(option.value)
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.product_sales_channels && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select at least one sales channel
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Your typical customer buys: *
+            </label>
+            <Controller
+              name="customer_purchase_pattern"
+              control={control}
+              rules={{ required: businessOffering === 'products' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {customerPurchasePatterns.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value === option.value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.customer_purchase_pattern && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select purchase pattern
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Product price range: *
+            </label>
+            <Controller
+              name="product_price_range"
+              control={control}
+              rules={{ required: businessOffering === 'products' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {productPriceRanges.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value === option.value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.product_price_range && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select price range
+              </p>
+            )}
           </div>
         </div>
       )}
 
-      {/* Navigation */}
-      <div className="flex justify-between pt-6">
-        <Button
+      {/* Services Section */}
+      {(businessOffering === 'services' || businessOffering === 'both') && (
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              What type of services do you provide? <span className="text-gray-400">(Select up to 3)</span> *
+            </label>
+            <Controller
+              name="service_types"
+              control={control}
+              rules={{ required: businessOffering === 'services' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {serviceTypes.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => {
+                        const arr = field.value || [];
+                        if (arr.includes(option.value)) {
+                          field.onChange(arr.filter((v: string) => v !== option.value));
+                        } else if (arr.length < 3) {
+                          field.onChange([...(arr || []), option.value]);
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value?.includes(option.value)
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.service_types && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select at least one service type
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              How do you deliver your services? *
+            </label>
+            <Controller
+              name="service_delivery_methods"
+              control={control}
+              rules={{ required: businessOffering === 'services' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {serviceDeliveryMethods.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => {
+                        const arr = field.value || [];
+                        if (arr.includes(option.value)) {
+                          field.onChange(arr.filter((v: string) => v !== option.value));
+                        } else {
+                          field.onChange([...(arr || []), option.value]);
+                        }
+                      }}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value?.includes(option.value)
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.service_delivery_methods && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select at least one delivery method
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Your typical service engagement: *
+            </label>
+            <Controller
+              name="service_engagement_type"
+              control={control}
+              rules={{ required: businessOffering === 'services' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {serviceEngagementTypes.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value === option.value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.service_engagement_type && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select engagement type
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              Service price range: *
+            </label>
+            <Controller
+              name="service_price_range"
+              control={control}
+              rules={{ required: businessOffering === 'services' || businessOffering === 'both' }}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {servicePriceRanges.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value === option.value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.service_price_range && (
+              <p className="mt-2 text-sm text-red-600" role="alert">
+                ⚠️ Please select price range
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Both: Primary Focus & Connection */}
+      {businessOffering === 'both' && (
+        <div className="space-y-6 mt-8">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              What's your primary focus?
+            </label>
+            <Controller
+              name="primary_focus"
+              control={control}
+              render={({ field }) => (
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={field.value === 'mostly_products' ? 0 : field.value === 'mostly_services' ? 100 : 50}
+                  onChange={e => {
+                    const value = parseInt(e.target.value);
+                    if (value < 33) field.onChange('mostly_products');
+                    else if (value > 66) field.onChange('mostly_services');
+                    else field.onChange('balanced');
+                  }}
+                  className="w-full"
+                />
+              )}
+            />
+            <div className="flex justify-between text-xs text-muted-foreground mt-1">
+              <span>📦 Mostly Products</span>
+              <span>🛠️ Mostly Services</span>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              How do products and services connect?
+            </label>
+            <Controller
+              name="products_services_connection"
+              control={control}
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-2">
+                  {productsServicesConnections.map(option => (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => field.onChange(option.value)}
+                      className={`px-3 py-2 rounded-full border-2 text-sm transition-all ${
+                        field.value === option.value
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-between">
+        <button
+          type="button"
           onClick={onPrevious}
-          variant="outline"
-          size="lg"
-          className="min-w-32"
+          className="px-6 py-2 border border-border text-foreground rounded-md hover:bg-muted transition-colors duration-200 flex items-center"
           disabled={loading}
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
-        </Button>
-        <Button
-          onClick={handleNext}
-          disabled={!isValid() || loading}
-          size="lg"
-          className="min-w-32"
+        </button>
+        <button
+          type="submit"
+          className={`px-6 py-2 rounded-md font-semibold transition-all flex items-center ${
+            isValid && !loading
+              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+              : 'bg-muted text-muted-foreground cursor-not-allowed'
+          }`}
+          disabled={!isValid || loading}
         >
           {loading ? 'Saving...' : 'Continue'}
           <ArrowRight className="w-4 h-4 ml-2" />
-        </Button>
+        </button>
       </div>
-    </div>
+    </form>
   );
 }

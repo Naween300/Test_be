@@ -13,9 +13,11 @@ interface SafeContentGenerationModalProps {
     template_emoji: string;
     template_key: string;
     prompt_content?: string;
+    template_description?: string;
   };
   companyId: string;
   trigger?: React.ReactNode;
+  strategyPercentage?: number;
 }
 
 // Fallback component for when ContentGenerationModal fails
@@ -36,7 +38,8 @@ function ContentGenerationFallback({ error, resetError }: { error: Error; resetE
 export function SafeContentGenerationModal({ 
   template, 
   companyId, 
-  trigger 
+  trigger,
+  strategyPercentage
 }: SafeContentGenerationModalProps) {
   return (
     <ErrorBoundary fallback={ContentGenerationFallback}>
@@ -44,6 +47,7 @@ export function SafeContentGenerationModal({
         template={template}
         companyId={companyId}
         trigger={trigger}
+        strategyPercentage={strategyPercentage}
       />
     </ErrorBoundary>
   );

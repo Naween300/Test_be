@@ -19,12 +19,12 @@ import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/lib/auth';
 
 const STEPS = [
-  { id: 1, title: 'Business Classification', description: 'What do you offer?' },
-  { id: 2, title: 'Offering Details', description: 'Tell us about your products/services' },
-  { id: 3, title: 'Market Intelligence', description: 'Who do you serve?' },
-  { id: 4, title: 'Goals & Brand Identity', description: 'Your objectives and personality' },
-  { id: 5, title: 'Brand Setup', description: 'Visual identity and contact info' },
-  { id: 6, title: 'Optimization Settings', description: 'Final configuration' }
+  { id: 1, title: 'Step 1: Business Basics', description: 'Let\'s start with the fundamentals of your business' },
+  { id: 2, title: 'Step 2: Offering Details', description: 'Tell us more about your specific products and services' },
+  { id: 3, title: 'Step 3: Market Intelligence', description: 'Help us understand your customers and market' },
+  { id: 4, title: 'Step 4: Goals & Brand Identity', description: 'Define your goals and brand personality' },
+  { id: 5, title: 'Step 5: Brand Setup', description: 'Set up your brand visuals and contact information' },
+  { id: 6, title: 'Step 6: Optimization Settings', description: 'Final details to optimize your AI content strategy' }
 ];
 
 export default function OnboardingPage() {
@@ -179,9 +179,45 @@ export default function OnboardingPage() {
       // Refresh the user context to get updated company_id
       await refreshUser();
       
+      // Auto-assign strategy based on onboarding data
+      try {
+        console.log('Onboarding: Auto-assigning strategy...');
+        const companyIdToUse = response?.company_id || companyId;
+        console.log('Onboarding: Company ID for strategy:', companyIdToUse);
+        
+        if (companyIdToUse) {
+          console.log('Onboarding: Calling selectStrategyForCompany...');
+          const strategySelection = await apiClient.selectStrategyForCompany(companyIdToUse, onboardingData);
+          console.log('Onboarding: Strategy auto-assigned:', strategySelection.data.selected_strategy.name);
+          
+          toast({
+            title: "Strategy Assigned!",
+            description: `${strategySelection.data.selected_strategy.name} strategy has been selected for your business.`,
+          });
+        } else {
+          console.warn('Onboarding: No company ID found for strategy assignment');
+        }
+      } catch (strategyError) {
+        console.warn('Onboarding: Failed to auto-assign strategy:', strategyError);
+        // Don't fail onboarding if strategy assignment fails
+        toast({
+          title: "Strategy Assignment",
+          description: "You can assign a content strategy from your dashboard.",
+        });
+      }
+      
       // Redirect to dashboard with replace to avoid back button issues
       console.log('Onboarding: Redirecting to dashboard...');
-      router.replace('/dashboard');
+      console.log('Onboarding: Router object:', router);
+      
+      try {
+        router.replace('/dashboard');
+        console.log('Onboarding: Router.replace() called successfully');
+      } catch (routerError) {
+        console.error('Onboarding: Router.replace() failed:', routerError);
+        // Fallback to window.location
+        window.location.href = '/dashboard';
+      }
       
     } catch (error) {
       console.error('Onboarding: Failed to complete onboarding:', error);
@@ -213,7 +249,7 @@ export default function OnboardingPage() {
       case 1:
         return <BusinessClassification {...commonProps} data={formData[1]} />;
       case 2:
-        return <OfferingDetails {...commonProps} data={formData[2]} businessType={formData[1]?.businessType} />;
+        return <OfferingDetails {...commonProps} data={formData[2]} businessType={formData[1]?.businessType || formData[1]?.offeringType} />;
       case 3:
         return <MarketIntelligence {...commonProps} data={formData[3]} />;
       case 4:

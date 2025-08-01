@@ -288,10 +288,11 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                   
                   <div className="flex items-center gap-1 ml-2">
                     <Button 
-                      variant="ghost" 
+                      variant="outline" 
                       size="sm"
                       onClick={() => handleEditPost(post)}
                       title="Edit in AI Content Editor"
+                      className="h-8 w-8 p-0"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -299,9 +300,11 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                     <Dialog>
                       <DialogTrigger asChild>
                         <Button 
-                          variant="ghost" 
+                          variant="outline" 
                           size="sm"
                           onClick={() => setSelectedPost(post)}
+                          title="View Details"
+                          className="h-8 w-8 p-0"
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
@@ -384,19 +387,22 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                     </Dialog>
                     
                     <Button 
-                      variant="ghost" 
+                      variant="outline" 
                       size="sm"
                       onClick={() => copyPostContent(post)}
+                      title="Copy Content"
+                      className="h-8 w-8 p-0"
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
                     
                     <Button 
-                      variant="ghost" 
+                      variant="outline" 
                       size="sm"
                       onClick={() => openDeleteDialog(post)}
                       disabled={deletingPostId === post.id}
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                      title="Delete Content"
+                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200"
                     >
                       <Trash2 className={`w-4 h-4 ${deletingPostId === post.id ? 'animate-pulse' : ''}`} />
                     </Button>

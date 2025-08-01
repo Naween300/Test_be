@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth';
 import { 
   Dialog, 
@@ -35,16 +35,20 @@ interface ContentGenerationModalProps {
     template_emoji: string;
     template_key: string;
     prompt_content?: string;
+    template_description?: string;
   };
   companyId: string;
   trigger?: React.ReactNode;
+  strategyPercentage?: number; // Usage percentage in strategy
 }
 
 export function ContentGenerationModal({ 
   template, 
   companyId, 
-  trigger 
+  trigger,
+  strategyPercentage = 35 // Default percentage
 }: ContentGenerationModalProps) {
+  console.log('[ContentGenerationModal] Component loaded with:', { template, companyId, strategyPercentage });
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -53,6 +57,12 @@ export function ContentGenerationModal({
   const [platform, setPlatform] = useState('facebook');
   const [includeImage, setIncludeImage] = useState(true);
   const [showPromptPreview, setShowPromptPreview] = useState(false);
+  
+  // New state for personalized content
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [onboardingData, setOnboardingData] = useState<any>(null);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [personalizedPrompt, setPersonalizedPrompt] = useState<string>('');
 
   const platforms = [
     { value: 'facebook', label: 'Facebook', icon: '📘' },
@@ -60,6 +70,116 @@ export function ContentGenerationModal({
     { value: 'linkedin', label: 'LinkedIn', icon: '💼' },
     { value: 'twitter', label: 'Twitter/X', icon: '🐦' }
   ];
+
+  // Fetch company data when modal opens
+  useEffect(() => {
+    console.log('[ContentGenerationModal] useEffect triggered:', { isOpen, companyId, hasCompanyData: !!companyData });
+    if (isOpen && companyId && !companyData) {
+      const fetchCompanyData = async () => {
+        console.log('[ContentGenerationModal] Fetching company data...');
+        setIsLoadingData(true);
+        try {
+          const company = await apiClient.getCompany(companyId);
+          console.log('[ContentGenerationModal] Company data fetched:', company);
+          setCompanyData(company);
+          setOnboardingData(company.onboarding_data || {});
+        } catch (error) {
+          console.error('Failed to fetch company data:', error);
+          toast.error('Failed to load company data');
+        } finally {
+          setIsLoadingData(false);
+        }
+      };
+      fetchCompanyData();
+    }
+  }, [isOpen, companyId, companyData]);
+
+  // Update personalized prompt when data or platform changes
+  useEffect(() => {
+    console.log('[ContentGenerationModal] Processing prompt with data:', { 
+      hasPromptContent: !!template.prompt_content,
+      hasCompanyData: !!companyData,
+      hasOnboardingData: !!onboardingData,
+      platform 
+    });
+    
+    if (template.prompt_content) {
+      try {
+        let processedPrompt = template.prompt_content;
+        
+        // If we have company and onboarding data, replace variables
+        if (companyData && onboardingData) {
+          console.log('[ContentGenerationModal] Replacing variables with real data...');
+          processedPrompt = apiClient.replacePromptVariables(
+            template.prompt_content, 
+            companyData, 
+            onboardingData
+          );
+        }
+        
+        // Replace platform-specific rules placeholders
+        const platformRules = getPlatformRules(platform);
+        
+        // Replace rules file placeholders with actual platform rules
+        Object.entries(platformRules).forEach(([key, value]) => {
+          const placeholder = `{rules_file.${key}}`;
+          processedPrompt = processedPrompt.replace(new RegExp(placeholder.replace(/[{}]/g, '\\\\$&'), 'g'), value);
+        });
+        
+        console.log('[ContentGenerationModal] Final processed prompt length:', processedPrompt.length);
+        setPersonalizedPrompt(processedPrompt);
+      } catch (error) {
+        console.error('Error processing prompt:', error);
+        setPersonalizedPrompt(template.prompt_content || '');
+      }
+    } else {
+      setPersonalizedPrompt('');
+    }
+  }, [template.prompt_content, companyData, onboardingData, platform]);
+
+  // Platform-specific rules (temporary until backend integration)
+  const getPlatformRules = (platformValue: string) => {
+    const rules = {
+      facebook: {
+        caption_length: '2200 characters max',
+        hashtag_count: '3-5 hashtags',
+        emoji_rules: 'Use 2-3 relevant emojis',
+        brand_mention_frequency: 'Once per post',
+        product_mention_rules: 'Natural integration',
+        tone_style: 'Conversational and engaging',
+        call_to_action_style: 'Clear and direct'
+      },
+      instagram: {
+        caption_length: '2200 characters max',
+        hashtag_count: '5-10 hashtags',
+        emoji_rules: 'Use 3-5 relevant emojis',
+        brand_mention_frequency: 'Once per post',
+        product_mention_rules: 'Visual-first approach',
+        tone_style: 'Visual and inspiring',
+        call_to_action_style: 'Story-driven'
+      },
+      linkedin: {
+        caption_length: '1300 characters max',
+        hashtag_count: '3-5 hashtags',
+        emoji_rules: 'Use 1-2 professional emojis',
+        brand_mention_frequency: 'Once per post',
+        product_mention_rules: 'Professional context',
+        tone_style: 'Professional and insightful',
+        call_to_action_style: 'Business-focused'
+      },
+      twitter: {
+        caption_length: '280 characters max',
+        hashtag_count: '1-3 hashtags',
+        emoji_rules: 'Use 1-2 relevant emojis',
+        brand_mention_frequency: 'Once per post',
+        product_mention_rules: 'Concise mention',
+        tone_style: 'Concise and engaging',
+        call_to_action_style: 'Short and punchy'
+      }
+    };
+    
+    return rules[platformValue as keyof typeof rules] || rules.facebook;
+  };
 
   const handleGenerate = async () => {
     if (!user || !user.id || !companyId) {
@@ -149,7 +269,8 @@ export function ContentGenerationModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-2xl">{template.template_emoji}</span>
-            Generate {template.template_name}
+            {template.template_name}
+            <Badge variant="destructive" className="ml-2">UPDATED</Badge>
           </DialogTitle>
           <DialogDescription>
             Create AI-powered content using your company data and this template
@@ -182,6 +303,17 @@ export function ContentGenerationModal({
                       ))}
                     </SelectContent>
                   </Select>
+                  {/* Platform Rules Preview */}
+                  <div className="bg-blue-50 border border-blue-200 p-3 rounded-md text-xs">
+                    <div className="font-medium text-blue-900 mb-1">
+                      {platforms.find(p => p.value === platform)?.label} Rules:
+                    </div>
+                    <div className="text-blue-700 space-y-1">
+                      <div>• {getPlatformRules(platform).caption_length}</div>
+                      <div>• {getPlatformRules(platform).hashtag_count}</div>
+                      <div>• {getPlatformRules(platform).tone_style} tone</div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Custom Instructions */}
@@ -229,25 +361,6 @@ export function ContentGenerationModal({
                   />
                 </div>
 
-                {/* Generate Button */}
-                <Button 
-                  onClick={handleGenerate} 
-                  disabled={isGenerating}
-                  className="w-full"
-                  size="lg"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      Generate Content
-                    </>
-                  )}
-                </Button>
 
                 {generatedContent && (
                   <div className="flex gap-2">
@@ -265,23 +378,123 @@ export function ContentGenerationModal({
             </Card>
 
             {/* Prompt Preview */}
-            {showPromptPreview && template.prompt_content && (
+            {showPromptPreview && (
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Eye className="w-4 h-4" />
-                    Prompt Preview
+                    Content Generation Prompt
+                    <Badge variant="secondary" className="ml-2">
+                      Fully Personalized
+                    </Badge>
                   </CardTitle>
+                  <p className="text-sm text-muted-foreground">
+                    Creates compelling {template.template_name.toLowerCase()} using exact onboarding data with rules compliance
+                  </p>
                 </CardHeader>
                 <CardContent>
-                  <div className="bg-muted p-3 rounded-md text-sm max-h-32 overflow-y-auto">
-                    <pre className="whitespace-pre-wrap font-mono text-xs">
-                      {template.prompt_content}
-                    </pre>
+                  {/* Platform Selection - Added at top */}
+                  <div className="mb-4 space-y-2">
+                    <Label htmlFor="platform-select">Social Media Platform</Label>
+                    <Select value={platform} onValueChange={setPlatform}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select platform" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {platforms.map((p) => (
+                          <SelectItem key={p.value} value={p.value}>
+                            <div className="flex items-center gap-2">
+                              <span>{p.icon}</span>
+                              <span>{p.label}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {/* Platform Rules Preview */}
+                    <div className="bg-blue-50 border border-blue-200 p-3 rounded-md text-xs">
+                      <div className="font-medium text-blue-900 mb-1">
+                        {platforms.find(p => p.value === platform)?.label} Rules:
+                      </div>
+                      <div className="text-blue-700 space-y-1">
+                        <div>• {getPlatformRules(platform).caption_length}</div>
+                        <div>• {getPlatformRules(platform).hashtag_count}</div>
+                        <div>• {getPlatformRules(platform).tone_style} tone</div>
+                      </div>
+                    </div>
                   </div>
+                  {isLoadingData ? (
+                    <div className="flex items-center justify-center p-8">
+                      <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                      <span className="text-sm text-muted-foreground">Loading personalized content...</span>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {personalizedPrompt ? (
+                        <>
+                          <div className="bg-muted p-4 rounded-md text-sm max-h-64 overflow-y-auto">
+                            <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed">
+                              {personalizedPrompt}
+                            </pre>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-green-600">
+                            <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                            Prompt fully personalized with your business data
+                          </div>
+                        </>
+                      ) : (
+                        <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-md">
+                          <p className="text-sm text-yellow-800">
+                            ⚠️ Company data not yet loaded. Prompt will be personalized when data is available.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}
+
+            {/* Usage in Strategy */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Usage in Strategy:</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-3">
+                  This content type represents <span className="font-semibold text-foreground">{strategyPercentage}%</span> of your content strategy mix.
+                </p>
+                <div className="space-y-3">
+                  <div className="text-lg font-semibold">Ready to Generate Content</div>
+                  <p className="text-sm text-muted-foreground">
+                    Create AI-powered content using this personalized prompt
+                  </p>
+                  <Button 
+                    onClick={handleGenerate} 
+                    disabled={isGenerating || isLoadingData}
+                    className="w-full"
+                    size="lg"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Generating Content...
+                      </>
+                    ) : isLoadingData ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Loading Data...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Generate Content
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Right Panel - Generated Content */}

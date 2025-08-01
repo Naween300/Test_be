@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme';
 import { AuthProvider } from '@/lib/auth';
+import { TemplateProvider } from '@/contexts/TemplateContext';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as SonnerToaster } from 'sonner';
 import { config } from '@/lib/config';
@@ -24,9 +25,11 @@ export default function RootLayout({
       <body className={inter.className} suppressHydrationWarning>
         <ThemeProvider>
           <AuthProvider>
-            {children}
-            <Toaster />
-            <SonnerToaster />
+            <TemplateProvider>
+              {children}
+              <Toaster />
+              <SonnerToaster />
+            </TemplateProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

@@ -119,11 +119,6 @@ export default function OptimizationSettings({ onNext, onPrevious, data, loading
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center space-x-2 mb-6">
-        <Settings className="w-6 h-6 text-primary" />
-        <h3 className="text-xl font-semibold">Optimization Settings</h3>
-      </div>
-
       {/* Team Size */}
       <div>
         <h4 className="text-lg font-medium mb-3 flex items-center">
@@ -211,71 +206,70 @@ export default function OptimizationSettings({ onNext, onPrevious, data, loading
         </div>
       </div>
 
-      {/* Budget & Timeline */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <div>
-          <h4 className="text-lg font-medium mb-3 flex items-center">
-            <DollarSign className="w-5 h-5 mr-2 text-primary" />
-            Monthly budget:
-          </h4>
-          <Card className="bg-muted/30 border border-border p-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Budget Range:</span>
-                <span className="text-lg font-bold text-primary">{getBudgetLabel(Array.isArray(budget) ? budget[0] : budget)}</span>
-              </div>
-              {mounted ? (
-                <Slider
-                  value={Array.isArray(budget) ? budget : [budget]}
-                  onValueChange={(value) => setBudget(Array.isArray(value) ? value : [value])}
-                  max={100}
-                  step={25}
-                  className="w-full"
-                />
-              ) : (
-                <div className="w-full h-6 bg-muted rounded-full animate-pulse" />
-              )}
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>$0</span>
-                <span>$100</span>
-                <span>$500</span>
-                <span>$1000</span>
-                <span>$1000+</span>
-              </div>
+      {/* Monthly Budget */}
+      <div>
+        <h4 className="text-lg font-medium mb-3 flex items-center">
+          <DollarSign className="w-5 h-5 mr-2 text-primary" />
+          Monthly budget:
+        </h4>
+        <Card className="bg-muted/30 border border-border p-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">Budget Range:</span>
+              <span className="text-lg font-bold text-primary">{getBudgetLabel(Array.isArray(budget) ? budget[0] : budget)}</span>
             </div>
-          </Card>
-        </div>
-
-        <div>
-          <h4 className="text-lg font-medium mb-3 flex items-center">
-            <Target className="w-5 h-5 mr-2 text-primary" />
-            Results timeline:
-          </h4>
-          <div className="space-y-3">
-            {timelineOptions.map((option) => (
-              <Card
-                key={option.value}
-                className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
-                  resultsTimeline === option.value
-                    ? 'ring-2 ring-primary bg-primary/5'
-                    : 'hover:bg-muted/50'
-                }`}
-                onClick={() => setResultsTimeline(option.value)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex items-center space-x-3 mb-2">
-                    <span className="text-lg">{option.emoji}</span>
-                    <span className={`text-sm font-medium ${
-                      resultsTimeline === option.value ? 'text-primary' : 'text-foreground'
-                    }`}>
-                      {option.label}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{option.description}</p>
-                </CardContent>
-              </Card>
-            ))}
+            {mounted ? (
+              <Slider
+                value={Array.isArray(budget) ? budget : [budget]}
+                onValueChange={(value) => setBudget(Array.isArray(value) ? value : [value])}
+                max={100}
+                step={25}
+                className="w-full"
+              />
+            ) : (
+              <div className="w-full h-6 bg-muted rounded-full animate-pulse" />
+            )}
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>$0</span>
+              <span>$100</span>
+              <span>$500</span>
+              <span>$1000</span>
+              <span>$1000+</span>
+            </div>
           </div>
+        </Card>
+      </div>
+
+      {/* Results Timeline */}
+      <div>
+        <h4 className="text-lg font-medium mb-3 flex items-center">
+          <Target className="w-5 h-5 mr-2 text-primary" />
+          Results timeline:
+        </h4>
+        <div className="flex gap-4">
+          {timelineOptions.map((option) => (
+            <Card
+              key={option.value}
+              className={`flex-1 cursor-pointer transition-all duration-200 hover:shadow-md ${
+                resultsTimeline === option.value
+                  ? 'ring-2 ring-primary bg-primary/5'
+                  : 'hover:bg-muted/50'
+              }`}
+              onClick={() => setResultsTimeline(option.value)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center space-x-3 mb-2">
+                  <span className="text-lg">{option.emoji}</span>
+                  <span className={`text-sm font-medium ${
+                    resultsTimeline === option.value ? 'text-primary' : 'text-foreground'
+                  }`}>
+                    {option.label}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{option.description}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
 

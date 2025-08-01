@@ -22,12 +22,16 @@ interface ContentCanvasProps {
   content: GeneratedContent;
   onContentUpdate: (updates: Partial<GeneratedContent>) => void;
   isLoading: boolean;
+  companyData?: any;
+  onElementSelect?: (elementType: 'text' | 'image') => void;
 }
 
-export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCanvasProps) {
+export function ContentCanvas({ content, onContentUpdate, isLoading, companyData, onElementSelect }: ContentCanvasProps) {
   const [isEditingCaption, setIsEditingCaption] = useState(false);
+  const [selectedElement, setSelectedElement] = useState<'text' | 'image' | null>(null);
   const [isEditingHashtags, setIsEditingHashtags] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(100);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [zoomLevel, setZoomLevel] = useState(100); // Start at 100% instead of auto-fit
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -50,7 +54,210 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
       hashtags: hashtags 
     });
     setIsEditingCaption(false);
+    setSelectedElement(null);
   };
+
+  // Center selected element in the canvas view
+  const centerElementInView = useCallback((elementType: 'text' | 'image') => {
+    if (!canvasRef.current || !contentRef.current) {
+      console.log('Canvas or content ref not available');
+      return;
+    }
+    
+    console.log('=== CENTERING DEBUG ===');
+    console.log('Centering element:', elementType);
+    console.log('Current zoom level:', zoomLevel);
+    console.log('Current pan offset:', panOffset);
+    
+    const canvas = canvasRef.current;
+    const content = contentRef.current;
+    
+    // Find the specific element within the content
+    let targetElement: HTMLElement | null = null;
+    
+    if (elementType === 'text') {
+      targetElement = content.querySelector('[data-element="caption"]') as HTMLElement;
+      console.log('Text - Found caption element:', targetElement);
+      if (!targetElement) {
+        console.log('Text - Trying alternative selectors...');
+        targetElement = content.querySelector('.p-4.bg-card') as HTMLElement;
+        console.log('Text - Alternative selector result:', targetElement);
+      }
+    } else if (elementType === 'image') {
+      targetElement = content.querySelector('[data-element="image"]') as HTMLElement;
+      console.log('Image - Found image element:', targetElement);
+      if (!targetElement) {
+        console.log('Image - Trying alternative selectors...');
+        targetElement = content.querySelector('img') as HTMLElement;
+        if (!targetElement) {
+          targetElement = content.querySelector('[class*="aspect-"]') as HTMLElement;
+        }
+        console.log('Image - Alternative selector result:', targetElement);
+      }
+    }
+    
+    if (!targetElement) {
+      console.log('ERROR: Target element not found for', elementType);
+      return;
+    }
+    
+    // Get canvas dimensions and center
+    const canvasRect = canvas.getBoundingClientRect();
+    const canvasCenterX = canvasRect.width / 2;
+    const canvasCenterY = canvasRect.height / 2;
+    
+    console.log('Canvas center:', canvasCenterX, canvasCenterY);
+    console.log('Canvas dimensions:', canvasRect.width, 'x', canvasRect.height);
+    
+    // Get target element position
+    const targetRect = targetElement.getBoundingClientRect();
+    console.log('Target element dimensions:', targetRect.width, 'x', targetRect.height);
+    console.log('Target element position:', targetRect.left, targetRect.top);
+    
+    // Calculate current center of target element relative to canvas viewport
+    const currentTargetCenterX = (targetRect.left + targetRect.width / 2) - canvasRect.left;
+    const currentTargetCenterY = (targetRect.top + targetRect.height / 2) - canvasRect.top;
+    
+    console.log('Current target center (canvas relative):', currentTargetCenterX, currentTargetCenterY);
+    
+    // Calculate how much we need to move to center the element
+    const moveX = canvasCenterX - currentTargetCenterX;
+    const moveY = canvasCenterY - currentTargetCenterY;
+    
+    console.log('Movement needed:', moveX, moveY);
+    console.log('Current pan offset before:', panOffset);
+    
+    // Apply the movement to current pan offset
+    const newPanOffset = {
+      x: panOffset.x + moveX,
+      y: panOffset.y + moveY
+    };
+    
+    console.log('New pan offset after:', newPanOffset);
+    console.log('=== END CENTERING DEBUG ===');
+    
+    // CRITICAL: Set auto-fitted to false BEFORE updating pan offset to prevent conflicts
+    setIsAutoFitted(false);
+    setPanOffset(newPanOffset);
+  }, [panOffset, zoomLevel]);
+
+  const handleTextClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    console.log('Text clicked, setting states...');
+    
+    // Disable auto-fit immediately to prevent conflicts
+    setIsAutoFitted(false);
+    setIsEditingCaption(true);
+    setSelectedElement('text');
+    onElementSelect?.('text');
+    
+    // Use requestAnimationFrame for more reliable DOM updates
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        console.log('Attempting to center text element...');
+        centerElementInView('text');
+      });
+    });
+  }, [centerElementInView, onElementSelect]);
+
+  const handleImageClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    console.log('Image clicked, setting states...');
+    
+    // Disable auto-fit immediately to prevent conflicts
+    setIsAutoFitted(false);
+    setSelectedElement('image');
+    onElementSelect?.('image');
+    
+    // Use requestAnimationFrame for more reliable DOM updates
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        console.log('Attempting to center image element...');
+        centerElementInView('image');
+      });
+    });
+  }, [centerElementInView, onElementSelect]);
+
+  // Get company name from company data
+  const getCompanyName = () => {
+    // Only log if company data is available to reduce noise
+    if (companyData) {
+      console.log('=== COMPANY DATA DEBUG ===');
+      console.log('Full company data:', JSON.stringify(companyData, null, 2));
+      console.log('Company data keys:', companyData ? Object.keys(companyData) : 'No company data');
+    }
+    
+    // If no company data at all, return fallback early
+    if (!companyData) {
+      return 'Your Company';
+    }
+    
+    // Handle different API response structures
+    let actualCompanyData = companyData;
+    
+    // Check if it's wrapped in a 'data' property
+    if (companyData?.data) {
+      actualCompanyData = companyData.data;
+      console.log('Using companyData.data:', JSON.stringify(actualCompanyData, null, 2));
+    }
+    
+    // Check if it's wrapped in a 'success' response
+    if (companyData?.success && companyData?.data) {
+      actualCompanyData = companyData.data;
+      console.log('Using success response data:', JSON.stringify(actualCompanyData, null, 2));
+    }
+    
+    console.log('Actual company data:', JSON.stringify(actualCompanyData, null, 2));
+    console.log('Actual company data keys:', actualCompanyData ? Object.keys(actualCompanyData) : 'No actual company data');
+    
+    // Try multiple possible field names - FIXED to check nested company object
+    const possibleNames = [
+      actualCompanyData?.name,
+      actualCompanyData?.business_name,
+      actualCompanyData?.businessName,
+      actualCompanyData?.company_name,
+      // Check nested company object (the actual structure from API)
+      actualCompanyData?.company?.name,
+      actualCompanyData?.company?.business_name,
+      actualCompanyData?.company?.businessName,
+      actualCompanyData?.company?.onboarding_data?.businessClassification?.businessName,
+      // Check onboarding data directly
+      actualCompanyData?.onboarding_data?.businessName,
+      actualCompanyData?.onboarding_data?.business_name,
+      actualCompanyData?.onboarding_data?.businessClassification?.businessName,
+      actualCompanyData?.onboarding_data?.step1?.businessName
+    ];
+    
+    console.log('Possible names found:', possibleNames);
+    
+    for (const name of possibleNames) {
+      if (name && typeof name === 'string' && name.trim() !== '') {
+        console.log('Using company name:', name);
+        return name;
+      }
+    }
+    
+    console.log('No valid company name found, using fallback');
+    return 'Your Company';
+  };
+
+  // Get company initials for avatar
+  const getCompanyInitials = () => {
+    const name = getCompanyName();
+    return name.split(' ').map(word => word[0]).join('').slice(0, 2).toUpperCase();
+  };
+
+  // Auto-resize textarea when entering edit mode
+  useEffect(() => {
+    if (isEditingCaption && textareaRef.current) {
+      const textarea = textareaRef.current;
+      setTimeout(() => {
+        textarea.focus();
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 300) + 'px';
+      }, 100);
+    }
+  }, [isEditingCaption]);
 
   // Get full caption with hashtags for display
   const getFullCaption = () => {
@@ -90,32 +297,46 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
     setIsAutoFitted(true);
   }, []);
 
-  // Auto-fit on mount only (not on resize to prevent zoom issues)
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (!isAutoFitted) {
-        autoFitContent();
-      }
-    }, 100); // Small delay to ensure DOM is ready
-    
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [autoFitContent, isAutoFitted]);
+  // Auto-fit COMPLETELY DISABLED to prevent zoom conflicts
+  // useEffect(() => {
+  //   // Only auto-fit if no manual interactions have occurred and content hasn't been centered
+  //   if (!isAutoFitted && selectedElement === null && !isEditingCaption) {
+  //     const timeoutId = setTimeout(() => {
+  //       if (!isAutoFitted && selectedElement === null && !isEditingCaption) {
+  //         autoFitContent();
+  //       }
+  //     }, 100);
+      
+  //     return () => {
+  //       clearTimeout(timeoutId);
+  //     };
+  //   }
+  // }, [autoFitContent, isAutoFitted, selectedElement, isEditingCaption]);
 
   // Mouse wheel zoom - reduced sensitivity
   const handleWheel = useCallback((e: WheelEvent) => {
     if (!canvasRef.current?.contains(e.target as Node)) return;
     
+    // Check if in focus mode (editing or element selected)
+    const isInFocusMode = isEditingCaption || selectedElement !== null;
+    
+    // Disable zoom when in focus mode - STRICT ENFORCEMENT
+    if (isInFocusMode) {
+      e.preventDefault();
+      console.log('Zoom disabled - in focus mode');
+      return;
+    }
+    
     e.preventDefault();
     const delta = e.deltaY;
-    // Reduced sensitivity: smaller zoom increments for more stability
-    const zoomFactor = delta > 0 ? 0.95 : 1.05; // Changed from 0.9/1.1 to 0.95/1.05
+    // Much reduced sensitivity: very small zoom increments for better control
+    const zoomFactor = delta > 0 ? 0.98 : 1.02; // Changed from 0.95/1.05 to 0.98/1.02 for less sensitivity
     const newZoom = Math.max(50, Math.min(200, zoomLevel * zoomFactor));
     
+    console.log('Zoom changing from', zoomLevel, 'to', newZoom);
+    setIsAutoFitted(false); // Disable auto-fit before zoom change
     setZoomLevel(newZoom);
-    setIsAutoFitted(false);
-  }, [zoomLevel]);
+  }, [zoomLevel, isEditingCaption, selectedElement]);
 
   // Touch/trackpad gestures
   const handleTouchStart = useCallback((e: TouchEvent) => {
@@ -152,13 +373,35 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
     }
   }, []);
 
-  // Mouse drag to pan
+  // Mouse drag to pan - disabled when in focus mode
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (e.button !== 0) return; // Only left mouse button
+    
+    // Check if in focus mode (editing or element selected)
+    const isInFocusMode = isEditingCaption || selectedElement !== null;
+    
+    // Disable dragging when in focus mode - STRICT ENFORCEMENT
+    if (isInFocusMode) {
+      console.log('Pan disabled - in focus mode');
+      // Allow deselection when clicking on canvas background or other non-interactive areas
+      const target = e.target as HTMLElement;
+      const isCanvasBackground = target === e.currentTarget;
+      const isNonInteractiveArea = !target.closest('[data-element]') && !target.closest('textarea') && !target.closest('button');
+      
+      if (isCanvasBackground || isNonInteractiveArea) {
+        console.log('Deselecting element - clicked on background');
+        setSelectedElement(null);
+        setIsEditingCaption(false);
+        // Don't auto-fit on exit to prevent position jumping
+      }
+      return;
+    }
+    
+    console.log('Starting pan drag');
+    setIsAutoFitted(false); // Disable auto-fit before starting drag
     setIsDragging(true);
     setDragStart({ x: e.clientX - panOffset.x, y: e.clientY - panOffset.y });
-    setIsAutoFitted(false);
-  }, [panOffset]);
+  }, [panOffset, isEditingCaption, selectedElement]);
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (!isDragging) return;
@@ -196,19 +439,36 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
   }, [handleWheel, handleTouchStart, handleTouchMove, handleMouseMove, handleMouseUp, isDragging]);
 
   const resetView = () => {
-    setIsAutoFitted(false); // Reset the auto-fitted state first
-    setTimeout(() => {
-      autoFitContent();
-    }, 50); // Small delay to ensure state is updated
+    // Check if in focus mode (editing or element selected)
+    const isInFocusMode = isEditingCaption || selectedElement !== null;
+    // Disable reset when in focus mode
+    if (isInFocusMode) return;
+    
+    // Force exit focus mode first
+    setSelectedElement(null);
+    setIsEditingCaption(false);
+    
+    // Manual reset to 100% zoom and center position instead of auto-fit
+    setZoomLevel(100);
+    setPanOffset({ x: 0, y: 0 });
+    setIsAutoFitted(true); // Mark as fitted to prevent future auto-fits
   };
 
   const handleZoomIn = () => {
+    // Check if in focus mode (editing or element selected)
+    const isInFocusMode = isEditingCaption || selectedElement !== null;
+    // Disable zoom controls when in focus mode
+    if (isInFocusMode) return;
     const newZoom = Math.min(200, zoomLevel + 10);
     setZoomLevel(newZoom);
     setIsAutoFitted(false);
   };
 
   const handleZoomOut = () => {
+    // Check if in focus mode (editing or element selected)
+    const isInFocusMode = isEditingCaption || selectedElement !== null;
+    // Disable zoom controls when in focus mode
+    if (isInFocusMode) return;
     const newZoom = Math.max(50, zoomLevel - 10);
     setZoomLevel(newZoom);
     setIsAutoFitted(false);
@@ -240,6 +500,9 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
     }
   };
 
+  // Check if canvas is in locked focus state (editing or element selected)
+  const isInFocusMode = isEditingCaption || selectedElement !== null;
+
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-background dark:bg-background">
@@ -260,7 +523,7 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
             variant="outline" 
             size="sm"
             onClick={handleZoomOut}
-            disabled={zoomLevel <= 50}
+            disabled={zoomLevel <= 50 || isInFocusMode}
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
@@ -271,7 +534,7 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
             variant="outline" 
             size="sm"
             onClick={handleZoomIn}
-            disabled={zoomLevel >= 200}
+            disabled={zoomLevel >= 200 || isInFocusMode}
           >
             <ZoomIn className="h-4 w-4" />
           </Button>
@@ -280,25 +543,35 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
             size="sm"
             onClick={resetView}
             title="Fit to screen"
+            disabled={isInFocusMode}
           >
             <RotateCw className="h-4 w-4 mr-1" />
             Fit
           </Button>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Move className="h-3 w-3" />
-          <span>Drag to pan • Scroll to zoom</span>
+          {isInFocusMode ? (
+            <>
+              <span className="text-primary font-medium">📝 Focus Mode</span>
+              <span>Click outside to unlock</span>
+            </>
+          ) : (
+            <>
+              <Move className="h-3 w-3" />
+              <span>Drag to pan • Scroll to zoom</span>
+            </>
+          )}
         </div>
       </div>
 
       <div 
         ref={canvasRef}
-        className="flex-1 overflow-hidden relative cursor-move"
+        className={`flex-1 overflow-hidden relative ${isInFocusMode ? 'cursor-default' : 'cursor-move'}`}
         onMouseDown={handleMouseDown}
-        style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+        style={{ cursor: isInFocusMode ? 'default' : (isDragging ? 'grabbing' : 'grab') }}
       >
         <div 
-          className="absolute inset-0 flex items-center justify-center"
+          className="absolute inset-0 flex items-center justify-center transition-transform duration-300 ease-out"
           style={{
             transform: `translate(${panOffset.x}px, ${panOffset.y}px)`
           }}
@@ -330,17 +603,17 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
               <div className="p-4 border-b border-border bg-card">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold">
-                    B
+                    {getCompanyInitials()}
                   </div>
                   <div>
-                    <p className="font-semibold text-card-foreground">BissWise</p>
+                    <p className="font-semibold text-card-foreground">{getCompanyName()}</p>
                     <p className="text-xs text-muted-foreground">2 hours ago</p>
                   </div>
                 </div>
               </div>
 
               {/* Caption Section First (Facebook Style) */}
-              <div className="p-4 bg-card">
+              <div className="p-4 bg-card" data-element="caption">
                 {isEditingCaption ? (
                   <div className="space-y-3">
                     <div className="space-y-2">
@@ -348,11 +621,18 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
                         Caption & Hashtags
                       </label>
                       <Textarea
+                        ref={textareaRef}
                         value={getFullCaption()}
-                        onChange={(e) => onContentUpdate({ caption: e.target.value })}
+                        onChange={(e) => {
+                          onContentUpdate({ caption: e.target.value });
+                          // Auto-resize functionality
+                          const target = e.target as HTMLTextAreaElement;
+                          target.style.height = 'auto';
+                          target.style.height = Math.min(target.scrollHeight, 300) + 'px';
+                        }}
                         placeholder="Write your caption and add hashtags like #business #marketing..."
-                        rows={4}
-                        className="resize-none text-sm focus:ring-2 focus:ring-primary/20 transition-all"
+                        className="resize-none text-sm focus:ring-2 focus:ring-primary/20 transition-all min-h-[120px] max-h-[300px] overflow-y-auto"
+                        style={{ height: 'auto', minHeight: '120px' }}
                       />
                       <p className="text-xs text-muted-foreground">
                         Add hashtags anywhere in your caption using #hashtag format
@@ -370,7 +650,10 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
                       <Button 
                         size="sm" 
                         variant="outline"
-                        onClick={() => setIsEditingCaption(false)}
+                        onClick={() => {
+                          setIsEditingCaption(false);
+                          setSelectedElement(null);
+                        }}
                       >
                         Cancel
                       </Button>
@@ -378,8 +661,10 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
                   </div>
                 ) : (
                   <div 
-                    className="cursor-pointer hover:bg-muted/30 p-3 rounded-lg -m-3 transition-all duration-200 border-2 border-transparent hover:border-primary/20"
-                    onClick={() => setIsEditingCaption(true)}
+                    className={`cursor-pointer hover:bg-muted/30 p-3 rounded-lg -m-3 transition-all duration-200 border-2 ${
+                      selectedElement === 'text' ? 'border-primary/50 bg-primary/10' : 'border-transparent hover:border-primary/20'
+                    }`}
+                    onClick={handleTextClick}
                   >
                     {getFullCaption() ? (
                       <div className="text-sm leading-relaxed text-card-foreground whitespace-pre-line">
@@ -403,28 +688,40 @@ export function ContentCanvas({ content, onContentUpdate, isLoading }: ContentCa
               </div>
 
               {/* Image Area Below Caption (Facebook Style) */}
-              {content.image_url ? (
-                <div className={`w-full ${getPlatformDimensions()} relative overflow-hidden`}>
-                  <img 
-                    src={content.image_url} 
-                    alt={content.image_description || 'Generated content'}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div className={`w-full ${getPlatformDimensions()} bg-gradient-to-br from-muted/30 to-muted/60 flex items-center justify-center`}>
-                  <div className="text-center p-8">
-                    <div className="w-16 h-16 bg-muted rounded-lg mx-auto mb-4 flex items-center justify-center">
-                      <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <p className="text-muted-foreground text-sm">
-                      {content.image_description || 'AI will generate an image based on your content'}
-                    </p>
+              <div data-element="image">
+                {content.image_url ? (
+                  <div 
+                    className={`w-full ${getPlatformDimensions()} relative overflow-hidden cursor-pointer transition-all duration-200 border-2 ${
+                      selectedElement === 'image' ? 'border-primary/50' : 'border-transparent hover:border-primary/20'
+                    }`}
+                    onClick={handleImageClick}
+                  >
+                    <img 
+                      src={content.image_url} 
+                      alt={content.image_description || 'Generated content'}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                </div>
-              )}
+                ) : (
+                  <div 
+                    className={`w-full ${getPlatformDimensions()} bg-gradient-to-br from-muted/30 to-muted/60 flex items-center justify-center cursor-pointer transition-all duration-200 border-2 ${
+                      selectedElement === 'image' ? 'border-primary/50 bg-primary/10' : 'border-transparent hover:border-primary/20'
+                    }`}
+                    onClick={handleImageClick}
+                  >
+                    <div className="text-center p-8">
+                      <div className="w-16 h-16 bg-muted rounded-lg mx-auto mb-4 flex items-center justify-center">
+                        <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                      <p className="text-muted-foreground text-sm">
+                        {content.image_description || 'AI will generate an image based on your content'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Post Actions */}
               <div className="p-4 border-t border-border bg-muted/30">

@@ -183,124 +183,9 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Beautiful Metric Cards */}
-        <SectionCards />
+        {/* Removed static metric cards: Total Revenue, New Customers, Active Accounts, Growth Rate */}
 
-        {/* Original System Status Cards */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* Backend Connection Status Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Backend Connection
-              </CardTitle>
-              <Activity className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  {!mounted && (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
-                      <span className="text-sm">Loading...</span>
-                    </div>
-                  )}
-                  {mounted && connectionStatus === 'checking' && (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
-                      <span className="text-sm">Checking...</span>
-                    </div>
-                  )}
-                  {mounted && connectionStatus === 'connected' && (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <span className="text-sm">Connected</span>
-                    </div>
-                  )}
-                  {mounted && connectionStatus === 'disconnected' && (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                      <span className="text-sm">Disconnected</span>
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {apiInfo ? `Version: ${apiInfo.version || 'Unknown'}` : 'No API info'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* API Integration Status Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                API Integration
-              </CardTitle>
-              <Server className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <div 
-                    className={`h-3 w-3 rounded-full ${
-                      backendHealth === 'healthy' ? 'bg-green-500' : 
-                      backendHealth === 'unhealthy' ? 'bg-red-500' : 
-                      'bg-yellow-500'
-                    }`}
-                  />
-                  <span className="text-sm">
-                    {backendHealth === 'healthy' ? 'Backend Online' : 
-                     backendHealth === 'unhealthy' ? 'Backend Offline' : 
-                     'Checking...'}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  API Base: http://localhost:8000/api/v1
-                </p>
-                {mounted && backendHealth === 'unhealthy' && (
-                  <p className="text-xs text-red-600">
-                    ⚠️ Backend server is not running
-                  </p>
-                )}
-                {mounted && connectionStatus === 'connected' && (
-                  <p className="text-xs text-green-600">
-                    ✓ Successfully connected
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* User Profile Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                User Profile
-              </CardTitle>
-              <User className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="text-2xl font-bold">{user?.first_name} {user?.last_name}</div>
-                <p className="text-xs text-muted-foreground">
-                  {user?.email}
-                </p>
-                <div className="flex items-center space-x-2">
-                  <Badge 
-                    variant={user?.is_active ? "default" : "secondary"}
-                    className="text-xs"
-                  >
-                    {user?.is_active ? 'Active' : 'Inactive'}
-                  </Badge>
-                  <Badge variant="outline" className="text-xs">
-                    {user?.role}
-                  </Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {/* Removed system status cards: Backend Connection, API Integration, User Profile */}
 
         {/* Strategy and Generated Content Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -326,8 +211,7 @@ export default function DashboardPage() {
         {/* Interactive Chart */}
         <ChartAreaInteractive />
 
-        {/* Data Table */}
-        <DataTable data={data} />
+        {/* Removed static DataTable - replaced with real analytics when available */}
 
         {/* API Diagnostics Section */}
         <Card>
@@ -405,26 +289,26 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Quick Actions */}
+        {/* Quick Actions - Removed Complete Onboarding, moved Company Profile to profile page */}
         <Card>
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Get started with BissWise features
+              Get started with content creation
             </p>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 md:grid-cols-2">
-              <Link href="/onboarding">
+              <Link href="/content/create">
                 <Button variant="outline" className="w-full justify-start">
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Complete Onboarding
+                  Create Content
                 </Button>
               </Link>
-              <Link href="/company/profile">
+              <Link href="/analytics">
                 <Button variant="outline" className="w-full justify-start">
-                  <Building2 className="w-4 h-4 mr-2" />
-                  Company Profile
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  View Analytics
                 </Button>
               </Link>
             </div>

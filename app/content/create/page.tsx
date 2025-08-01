@@ -9,6 +9,11 @@ import { RightSidebar } from '@/components/content-editor/right-sidebar';
 import { AIChat } from '@/components/content-editor/ai-chat';
 import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
+import { useTemplate } from '@/contexts/TemplateContext';
+import { useRouter } from 'next/navigation';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 interface GeneratedContent {
   id?: string;
@@ -24,6 +29,8 @@ function CreateContentPageContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const contentId = searchParams.get('contentId');
+  const { selectedTemplate: templateData, clearTemplate } = useTemplate();
+  const router = useRouter();
   
   const [currentContent, setCurrentContent] = useState<GeneratedContent>({
     caption: '',
@@ -36,6 +43,37 @@ function CreateContentPageContent() {
   
   const [isLoading, setIsLoading] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [companyData, setCompanyData] = useState<any>(null);
+  const [activeLeftTab, setActiveLeftTab] = useState('templates');
+  const [showExitDialog, setShowExitDialog] = useState(false);
+
+  // Add beforeunload event listener for unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (currentContent.caption || currentContent.hashtags.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [currentContent.caption, currentContent.hashtags]);
+
+  // Load company data when user is available
+  useEffect(() => {
+    console.log('=== USER DEBUG ===');
+    console.log('User object:', JSON.stringify(user, null, 2));
+    console.log('User company_id:', user?.company_id);
+    console.log('Has company_id?', !!user?.company_id);
+    
+    if (user?.company_id) {
+      console.log('Calling loadCompanyData...');
+      loadCompanyData();
+    } else {
+      console.log('No company_id found, not loading company data');
+    }
+  }, [user?.company_id]);
 
   // Load existing content if editing
   useEffect(() => {
@@ -43,6 +81,19 @@ function CreateContentPageContent() {
       loadExistingContent();
     }
   }, [contentId, user?.company_id]);
+
+  const loadCompanyData = async () => {
+    try {
+      console.log('Loading company data for company_id:', user!.company_id!);
+      const company = await apiClient.getCompany(user!.company_id!);
+      console.log('Raw API response for company:', JSON.stringify(company, null, 2));
+      console.log('Company data type:', typeof company);
+      console.log('Company data keys:', company ? Object.keys(company) : 'No company data');
+      setCompanyData(company);
+    } catch (error) {
+      console.error('Error loading company data:', error);
+    }
+  };
 
   const loadExistingContent = async () => {
     try {
@@ -97,6 +148,26 @@ function CreateContentPageContent() {
   const handleContentUpdate = (updates: Partial<GeneratedContent>) => {
     setCurrentContent(prev => ({ ...prev, ...updates }));
   };
+  
+  const handleGeneratedContent = (generatedContent: GeneratedContent) => {
+    setCurrentContent(generatedContent);
+  };
+  
+  const handleBackToHome = () => {
+    const hasContent = currentContent.caption || currentContent.hashtags.length > 0;
+    
+    if (hasContent) {
+      setShowExitDialog(true);
+    } else {
+      clearTemplate();
+      router.push('/');
+    }
+  };
+  
+  const handleConfirmExit = () => {
+    clearTemplate();
+    router.push('/');
+  };
 
   return (
     <DashboardLayout>
@@ -105,22 +176,35 @@ function CreateContentPageContent() {
         <div className="border-b bg-background px-4 py-3">
           <div className="flex items-center justify-between">
             <div>
+              <div className="flex items-center gap-2 mb-1">
+                <button 
+                  onClick={handleBackToHome}
+                  className="text-sm text-muted-foreground hover:text-foreground"
+                >
+                  Home
+                </button>
+                <span className="text-muted-foreground">/</span>
+                <span className="text-sm text-muted-foreground">Content</span>
+                <span className="text-muted-foreground">/</span>
+                <span className="text-sm font-medium">Create</span>
+              </div>
               <h1 className="text-xl font-semibold">AI Content Editor</h1>
               <p className="text-sm text-muted-foreground">
                 Create and edit social media posts with AI assistance
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <select 
-                value={currentContent.platform}
-                onChange={(e) => handleContentUpdate({ platform: e.target.value })}
-                className="px-3 py-1 border rounded-md text-sm"
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  // TODO: Implement save functionality
+                  console.log('Save post:', currentContent);
+                  toast.success('Post saved!');
+                }}
+                disabled={!currentContent.caption && currentContent.hashtags.length === 0}
               >
-                <option value="facebook">Facebook</option>
-                <option value="instagram">Instagram</option>
-                <option value="twitter">Twitter</option>
-                <option value="linkedin">LinkedIn</option>
-              </select>
+                Save Post
+              </Button>
             </div>
           </div>
         </div>
@@ -134,6 +218,9 @@ function CreateContentPageContent() {
             onGenerateFromTemplate={(template) => {
               handleGenerateContent(`Generate content using ${template} template`, template);
             }}
+            activeTab={activeLeftTab}
+            onTabChange={setActiveLeftTab}
+            onContentGenerate={handleGeneratedContent}
           />
 
           {/* Center Canvas Area */}
@@ -142,6 +229,14 @@ function CreateContentPageContent() {
               content={currentContent}
               onContentUpdate={handleContentUpdate}
               isLoading={isLoading}
+              companyData={companyData}
+              onElementSelect={(elementType) => {
+                if (elementType === 'text') {
+                  setActiveLeftTab('text');
+                } else if (elementType === 'image') {
+                  setActiveLeftTab('elements');
+                }
+              }}
             />
             
             {/* AI Chat Interface */}
@@ -158,6 +253,18 @@ function CreateContentPageContent() {
           />
         </div>
       </div>
+      
+      {/* Exit Confirmation Dialog */}
+      <ConfirmationDialog
+        open={showExitDialog}
+        onOpenChange={setShowExitDialog}
+        title="Unsaved Changes"
+        description="You have unsaved changes. Are you sure you want to leave?\n\nYour generated content will be lost."
+        confirmText="Leave Page"
+        cancelText="Stay Here"
+        variant="destructive"
+        onConfirm={handleConfirmExit}
+      />
     </DashboardLayout>
   );
 }
