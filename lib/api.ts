@@ -950,6 +950,117 @@ class ApiClient {
       throw error;
     }
   }
+
+  // RSS Feed Methods
+  async getRSSFeedForCompany(companyId: string): Promise<{
+    success: boolean;
+    data: {
+      articles: Array<{
+        id: string;
+        title: string;
+        description: string;
+        url: string;
+        date: string;
+        author?: string;
+        category?: string;
+        image?: string;
+        feedSource?: string;
+      }>;
+      industry: string;
+      totalCount: number;
+      lastUpdated: string;
+    };
+  }> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: {
+          articles: Array<{
+            id: string;
+            title: string;
+            description: string;
+            url: string;
+            date: string;
+            author?: string;
+            category?: string;
+            image?: string;
+            feedSource?: string;
+          }>;
+          industry: string;
+          totalCount: number;
+          lastUpdated: string;
+        };
+      }>(`/rss/company/${companyId}`);
+
+      return response;
+    } catch (error) {
+      console.error('Error fetching RSS feed for company:', error);
+      throw error;
+    }
+  }
+
+  async getRSSFeedByIndustry(industry: string, limit: number = 20): Promise<{
+    success: boolean;
+    data: {
+      articles: Array<{
+        id: string;
+        title: string;
+        description: string;
+        url: string;
+        date: string;
+        author?: string;
+        category?: string;
+        image?: string;
+        feedSource?: string;
+      }>;
+      industry: string;
+      totalCount: number;
+      lastUpdated: string;
+    };
+  }> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: {
+          articles: Array<{
+            id: string;
+            title: string;
+            description: string;
+            url: string;
+            date: string;
+            author?: string;
+            category?: string;
+            image?: string;
+            feedSource?: string;
+          }>;
+          industry: string;
+          totalCount: number;
+          lastUpdated: string;
+        };
+      }>(`/rss/industry/${industry}?limit=${limit}`);
+
+      return response;
+    } catch (error) {
+      console.error('Error fetching RSS feed by industry:', error);
+      throw error;
+    }
+  }
+
+  async refreshRSSFeed(industry: string): Promise<{ success: boolean; message: string }> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        message: string;
+      }>(`/rss/refresh/${industry}`, {
+        method: 'POST'
+      });
+
+      return response;
+    } catch (error) {
+      console.error('Error refreshing RSS feed:', error);
+      throw error;
+    }
+  }
 }
 
 export const apiClient = new ApiClient();

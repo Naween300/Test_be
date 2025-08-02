@@ -35,6 +35,7 @@ import { useTemplate } from '@/contexts/TemplateContext';
 import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
 import { toast } from 'sonner';
+import { PlatformIcon } from '@/components/ui/platform-icon';
 
 interface LeftSidebarProps {
   selectedTemplate: string | null;
@@ -123,9 +124,84 @@ const categories = [
   { id: 'seasonal', name: 'Seasonal', count: templates.filter(t => t.category === 'seasonal').length }
 ];
 
+// Helper function to get template icons based on template key
+const getTemplateIcon = (templateKey: string): string => {
+  const iconMap: Record<string, string> = {
+    'custom': '✏️',
+    'goal_aligned_post': '🎯',
+    'product_showcase': '✨',
+    'service_showcase': '🔧',
+    'service_process_post': '⚙️',
+    'brand_personality_post': '💫',
+    'business_introduction_post': '🏢',
+    'educational_post': '🧠',
+    'community_engagement_post': '👥',
+    'behind_the_scenes_post': '🎬',
+    'customer_testimonial_post': '⭐',
+    'promotional_post': '📢',
+    'seasonal_holiday_post': '🎉',
+    'event_promotion_post': '📅',
+    'industry_insights_post': '📊',
+    'how_to_guide_post': '📝',
+    'user_generated_content_post': '📸',
+    'company_culture_post': '🤝',
+    'trending_topic_post': '🔥',
+    'milestone_celebration_post': '🏆'
+  };
+  return iconMap[templateKey] || '📝';
+};
+
+// Helper function to filter templates based on business type
+const filterTemplatesByBusinessType = (templates: any[], businessType: string): any[] => {
+  console.log('[LeftSidebar] Filtering templates for business type:', businessType);
+  console.log('[LeftSidebar] Available templates before filtering:', templates.map(t => t.template_key));
+  
+  // Always include custom template
+  const customTemplate = templates.find(t => t.template_key === 'custom');
+  const otherTemplates = templates.filter(t => t.template_key !== 'custom');
+  
+  // Define which templates are appropriate for which business types
+  const templateBusinessTypeMap: Record<string, string[]> = {
+    'product_showcase': ['products', 'both'],
+    'service_showcase': ['services', 'both'],
+    'service_process_post': ['services', 'both'],
+    'goal_aligned_post': ['products', 'services', 'both'], // Universal
+    'brand_personality_post': ['products', 'services', 'both'], // Universal
+    'business_introduction_post': ['products', 'services', 'both'], // Universal
+    'educational_post': ['products', 'services', 'both'], // Universal
+    'community_engagement_post': ['products', 'services', 'both'], // Universal
+    'behind_the_scenes_post': ['products', 'services', 'both'], // Universal
+    'customer_testimonial_post': ['products', 'services', 'both'], // Universal
+    'promotional_post': ['products', 'services', 'both'], // Universal
+    'seasonal_holiday_post': ['products', 'services', 'both'], // Universal
+    'event_promotion_post': ['products', 'services', 'both'], // Universal
+    'industry_insights_post': ['products', 'services', 'both'], // Universal
+    'how_to_guide_post': ['services', 'both'], // More relevant for services
+    'user_generated_content_post': ['products', 'both'], // More relevant for products
+    'company_culture_post': ['products', 'services', 'both'], // Universal
+    'trending_topic_post': ['products', 'services', 'both'], // Universal
+    'milestone_celebration_post': ['products', 'services', 'both'] // Universal
+  };
+  
+  // Filter templates based on business type
+  const filteredTemplates = otherTemplates.filter(template => {
+    const allowedBusinessTypes = templateBusinessTypeMap[template.template_key];
+    if (!allowedBusinessTypes) {
+      // If not in the map, assume it's universal
+      return true;
+    }
+    return allowedBusinessTypes.includes(businessType);
+  });
+  
+  console.log('[LeftSidebar] Filtered templates:', filteredTemplates.map(t => t.template_key));
+  
+  // Return custom template first, then filtered templates
+  return customTemplate ? [customTemplate, ...filteredTemplates] : filteredTemplates;
+};
+
 export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFromTemplate, activeTab = 'templates', onTabChange, onContentGenerate }: LeftSidebarProps) {
   const [activeCategory, setActiveCategory] = useState('all');
-  const { selectedTemplate: templateData } = useTemplate();
+  const { selectedTemplate: templateData, isLoading: templateLoading } = useTemplate();
   const { user } = useAuth();
   
   // Generation Settings State
@@ -137,38 +213,170 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
   const [companyData, setCompanyData] = useState<any>(null);
   const [onboardingData, setOnboardingData] = useState<any>(null);
   const [personalizedPrompt, setPersonalizedPrompt] = useState<string>('');
+  const [availableTemplates, setAvailableTemplates] = useState<any[]>([
+    // Custom template as the first option
+    {
+      template_key: 'custom',
+      template_name: 'Custom',
+      template_emoji: '✏️',
+      template_description: 'Create your own custom content without pre-built templates',
+      strategyPercentage: 0,
+      isCustom: true
+    },
+    // Fallback templates in case database templates aren't available
+    {
+      template_key: 'goal_aligned_post',
+      template_name: 'Goal-Aligned Post',
+      template_emoji: '🎯',
+      template_description: 'Creates goal-oriented posts aligned with business objectives',
+      strategyPercentage: 25,
+      prompt_content: 'You are a social media content expert creating a goal-aligned post. Generate a complete post including caption, hashtags, and detailed image description that aligns with the business goals and follows {rules_file.content_structure}.'
+    },
+    {
+      template_key: 'product_showcase',
+      template_name: 'Product Showcase',
+      template_emoji: '✨',
+      template_description: 'Creates compelling product showcase posts using exact onboarding data with rules compliance',
+      strategyPercentage: 35,
+      prompt_content: 'You are a social media content expert creating a product showcase post. Generate a complete post including caption, hashtags, and detailed image description that showcases products effectively following {rules_file.content_structure}.'
+    },
+    {
+      template_key: 'brand_personality_post',
+      template_name: 'Brand Personality Post',
+      template_emoji: '💫',  
+      template_description: 'Showcases brand personality and values',
+      strategyPercentage: 20,
+      prompt_content: 'You are a social media content expert creating a brand personality post. Generate a complete post including caption, hashtags, and detailed image description that reflects the brand personality and follows {rules_file.content_structure}.'
+    },
+    {
+      template_key: 'business_introduction_post',
+      template_name: 'Business Introduction',
+      template_emoji: '🏢',
+      template_description: 'Introduces your business to new audiences',
+      strategyPercentage: 20,
+      prompt_content: 'You are a social media content expert creating a business introduction post. Generate a complete post including caption, hashtags, and detailed image description that introduces the business effectively and follows {rules_file.content_structure}.'
+    }
+  ]);
+  const [currentTemplate, setCurrentTemplate] = useState<any>(null);
   
   const platforms = [
-    { value: 'facebook', label: 'Facebook', icon: '📘' },
-    { value: 'instagram', label: 'Instagram', icon: '📷' },
-    { value: 'linkedin', label: 'LinkedIn', icon: '💼' },
-    { value: 'twitter', label: 'Twitter/X', icon: '🐦' }
+    { value: 'facebook', label: 'Facebook' },
+    { value: 'instagram', label: 'Instagram' },
+    { value: 'linkedin', label: 'LinkedIn' },
+    { value: 'twitter', label: 'Twitter/X' }
   ];
   
-  // Fetch company data when template is selected
+  // Fetch company data and available templates when template is selected
   useEffect(() => {
-    if (templateData && templateData.companyId && !companyData) {
-      fetchCompanyData();
+    console.log('[LeftSidebar] === CHECKING TEMPLATE FETCH TRIGGER ===');
+    console.log('[LeftSidebar] templateLoading:', templateLoading);
+    console.log('[LeftSidebar] templateData:', !!templateData);
+    console.log('[LeftSidebar] templateData.companyId:', templateData?.companyId);
+    console.log('[LeftSidebar] companyData:', !!companyData);
+    
+    // Only proceed if template loading is complete and we have template data
+    if (!templateLoading && templateData && templateData.companyId) {
+      if (!companyData) {
+        console.log('[LeftSidebar] Calling fetchCompanyData');
+        fetchCompanyData();
+      }
+      console.log('[LeftSidebar] Calling fetchAvailableTemplates');
+      fetchAvailableTemplates();
+    } else if (!templateLoading && !templateData) {
+      console.log('[LeftSidebar] Template loading complete but no template data found');
+      
+      // If user is available but no template is selected, fetch real templates for direct access
+      if (user?.company_id) {
+        console.log('[LeftSidebar] Setting up templates for direct access - fetching real database templates');
+        
+        // First, fetch company data if needed
+        if (!companyData) {
+          console.log('[LeftSidebar] Calling fetchCompanyData for direct access');
+          fetchCompanyData();
+        }
+        
+        // Then fetch real database templates using user's company_id
+        fetchAvailableTemplatesForDirectAccess(user.company_id);
+      }
     }
-  }, [templateData, companyData]);
+  }, [templateData, companyData, templateLoading, user?.company_id]);
+  
+  // Initialize current template when templateData changes
+  useEffect(() => {
+    console.log('[LeftSidebar] === TEMPLATE INITIALIZATION DEBUG ===');
+    console.log('[LeftSidebar] templateData:', templateData);
+    console.log('[LeftSidebar] availableTemplates:', availableTemplates);
+    console.log('[LeftSidebar] currentTemplate:', currentTemplate);
+    
+    if (templateData) {
+      // Find matching template in availableTemplates or create one
+      const matchingTemplate = availableTemplates.find(t => t.template_key === templateData.template_key);
+      console.log('[LeftSidebar] matchingTemplate found:', matchingTemplate);
+      
+      if (matchingTemplate) {
+        console.log('[LeftSidebar] Using matching template from availableTemplates');
+        setCurrentTemplate(matchingTemplate);
+      } else {
+        console.log('[LeftSidebar] No matching template found, creating from templateData');
+        const createdTemplate = {
+          template_key: templateData.template_key,
+          template_name: templateData.template_name,
+          template_emoji: templateData.template_emoji,
+          template_description: templateData.template_description,
+          strategyPercentage: templateData.strategyPercentage,
+          prompt_content: templateData.prompt_content,
+          isCustom: templateData.isCustom
+        };
+        console.log('[LeftSidebar] Created template:', createdTemplate);
+        setCurrentTemplate(createdTemplate);
+      }
+    } else if (!currentTemplate && availableTemplates.length > 0) {
+      // If no templateData and no currentTemplate, default to Custom template
+      const customTemplate = availableTemplates.find(t => t.template_key === 'custom');
+      if (customTemplate) {
+        console.log('[LeftSidebar] Setting default custom template');
+        setCurrentTemplate(customTemplate);
+      }
+    }
+  }, [templateData, availableTemplates]);
   
   // Update personalized prompt when data changes
   useEffect(() => {
+    // Use currentTemplate if it exists (selected template), otherwise use templateData (database)
+    const activeTemplate = currentTemplate || templateData;
+    console.log('[LeftSidebar] === PROMPT PROCESSING DEBUG ===');
+    console.log('[LeftSidebar] templateData:', templateData);
+    console.log('[LeftSidebar] currentTemplate:', currentTemplate);
+    console.log('[LeftSidebar] activeTemplate:', activeTemplate);
+    console.log('[LeftSidebar] activeTemplate.prompt_content:', activeTemplate?.prompt_content);
+    console.log('[LeftSidebar] activeTemplate.isCustom:', activeTemplate?.isCustom);
     console.log('[LeftSidebar] Processing prompt with:', {
-      hasPrompt: !!templateData?.prompt_content,
+      hasPrompt: !!activeTemplate?.prompt_content,
       hasCompanyData: !!companyData,
       hasOnboardingData: !!onboardingData,
-      platform
+      platform,
+      activeTemplate: activeTemplate?.template_key,
+      isCustomTemplate: !!activeTemplate?.isCustom,
+      usingDatabaseTemplate: !!templateData?.prompt_content,
+      usingFallbackTemplate: !templateData?.prompt_content && !!currentTemplate?.prompt_content,
+      promptPreview: activeTemplate?.prompt_content?.substring(0, 150) + '...'
     });
     
-    if (templateData?.prompt_content) {
+    // Skip prompt processing for custom templates
+    if (activeTemplate?.isCustom) {
+      console.log('[LeftSidebar] Skipping prompt processing for custom template');
+      setPersonalizedPrompt('');
+      return;
+    }
+    
+    if (activeTemplate?.prompt_content) {
       try {
-        let processedPrompt = templateData.prompt_content;
+        let processedPrompt = activeTemplate.prompt_content;
         
         if (companyData && onboardingData) {
           console.log('[LeftSidebar] Replacing variables with real data...');
           processedPrompt = apiClient.replacePromptVariables(
-            templateData.prompt_content, 
+            activeTemplate.prompt_content, 
             companyData, 
             onboardingData
           );
@@ -221,19 +429,20 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
         setPersonalizedPrompt(processedPrompt);
       } catch (error) {
         console.error('Error processing prompt:', error);
-        setPersonalizedPrompt(templateData.prompt_content || '');
+        setPersonalizedPrompt(activeTemplate?.prompt_content || '');
       }
     } else {
       setPersonalizedPrompt('');
     }
-  }, [templateData?.prompt_content, companyData, onboardingData, platform]);
+  }, [currentTemplate?.prompt_content, templateData?.prompt_content, companyData, onboardingData, platform, currentTemplate, templateData]);
   
   const fetchCompanyData = async () => {
-    if (!templateData?.companyId) return;
+    const companyId = templateData?.companyId || user?.company_id;
+    if (!companyId) return;
     
     try {
-      console.log('[LeftSidebar] Fetching company data for:', templateData.companyId);
-      const company = await apiClient.getCompany(templateData.companyId);
+      console.log('[LeftSidebar] Fetching company data for:', companyId);
+      const company = await apiClient.getCompany(companyId);
       console.log('[LeftSidebar] Company data received:', company);
       
       // Handle nested API response structure - company data might be in response.data.company
@@ -247,6 +456,361 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
     } catch (error) {
       console.error('Failed to fetch company data:', error);
     }
+  };
+  
+  const fetchAvailableTemplates = async () => {
+    if (!templateData?.companyId) return;
+    
+    try {
+      console.log('[LeftSidebar] Fetching real templates from company strategy:', templateData.companyId);
+      
+      // Create custom template for this company
+      const customTemplate = {
+        template_key: 'custom',
+        template_name: 'Custom',
+        template_emoji: '✏️',
+        template_description: 'Create your own custom content without pre-built templates',
+        strategyPercentage: 0,
+        companyId: templateData.companyId,
+        isCustom: true
+      };
+      
+      // Get the actual company strategy first
+      const strategyResponse = await apiClient.getCompanyStrategy(templateData.companyId);
+      console.log('[LeftSidebar] Company strategy response:', strategyResponse);
+      
+      if (strategyResponse.success && strategyResponse.data?.company_strategy) {
+        const companyStrategy = strategyResponse.data.company_strategy;
+        console.log('[LeftSidebar] Company strategy found:', companyStrategy.strategy_template?.name);
+        
+        // Now get the content mix for this strategy template
+        if (companyStrategy.strategy_template_id) {
+          console.log('[LeftSidebar] Fetching content mix for strategy template:', companyStrategy.strategy_template_id);
+          
+          try {
+            const contentMixResponse = await apiClient.getStrategyContentMix(companyStrategy.strategy_template_id);
+            console.log('[LeftSidebar] Strategy content mix response:', contentMixResponse);
+            
+            if (contentMixResponse.success && contentMixResponse.data?.content_mix) {
+              const contentMix = contentMixResponse.data.content_mix;
+              console.log('[LeftSidebar] Real database templates from content mix:', contentMix);
+              
+              // Convert content mix to templates format
+              const formattedTemplates = contentMix.map((mixItem: any) => {
+                const template = mixItem.content_template;
+                console.log('[LeftSidebar] Processing template from mix:', template.template_key, 'prompt length:', template.prompt_content?.length);
+                return {
+                  id: mixItem.content_template_id,
+                  template_key: template.template_key,
+                  template_name: template.template_name,
+                  template_emoji: template.template_emoji || getTemplateIcon(template.template_key),
+                  template_description: template.template_description || `Template for ${template.template_name}`,
+                  strategyPercentage: mixItem.percentage || 25,
+                  prompt_content: template.prompt_content,
+                  companyId: templateData.companyId
+                };
+              });
+              
+              console.log('[LeftSidebar] Formatted real templates from content mix:', formattedTemplates);
+              console.log('[LeftSidebar] Sample template prompt:', formattedTemplates[0]?.prompt_content?.substring(0, 200));
+              
+              // Filter templates based on company's business type
+              const businessType = onboardingData?.businessClassification?.businessType || 
+                                 onboardingData?.step1?.businessType || 
+                                 companyData?.business_type || 
+                                 'both'; // Default to 'both' if no business type found
+              
+              console.log('[LeftSidebar] Company business type for filtering:', businessType);
+              
+              // Apply business type filtering
+              const filteredTemplates = filterTemplatesByBusinessType([customTemplate, ...formattedTemplates], businessType);
+              setAvailableTemplates(filteredTemplates);
+              return;
+            } else {
+              console.warn('[LeftSidebar] No content mix found for strategy template');
+            }
+          } catch (mixError) {
+            console.error('[LeftSidebar] Error fetching strategy content mix:', mixError);
+          }
+        } else {
+          console.warn('[LeftSidebar] No strategy_template_id found in company strategy');
+        }
+        
+        // Fallback: Check if content_templates exists directly (legacy)
+        if (companyStrategy.content_templates) {
+          const realTemplates = companyStrategy.content_templates;
+          console.log('[LeftSidebar] Found legacy content_templates:', realTemplates);
+          
+          const formattedTemplates = realTemplates.map((template: any) => {
+            console.log('[LeftSidebar] Processing legacy template:', template.template_key, 'prompt length:', template.prompt_content?.length);
+            return {
+              id: template.id,
+              template_key: template.template_key,
+              template_name: template.template_name,
+              template_emoji: template.template_emoji || getTemplateIcon(template.template_key),
+              template_description: template.template_description || `Template for ${template.template_name}`,
+              strategyPercentage: template.strategyPercentage || 25,
+              prompt_content: template.prompt_content || template.template_content || template.content || template.prompt,
+              companyId: templateData.companyId
+            };
+          });
+          
+          // Filter templates based on company's business type
+          const businessType = onboardingData?.businessClassification?.businessType || 
+                             onboardingData?.step1?.businessType || 
+                             companyData?.business_type || 
+                             'both';
+          
+          console.log('[LeftSidebar] Legacy - Company business type for filtering:', businessType);
+          const filteredTemplates = filterTemplatesByBusinessType([customTemplate, ...formattedTemplates], businessType);
+          setAvailableTemplates(filteredTemplates);
+          return;
+        }
+        
+        console.warn('[LeftSidebar] No templates found in company strategy response');
+        console.log('[LeftSidebar] Strategy response structure:', JSON.stringify(strategyResponse, null, 2));
+        
+        // Even if no strategy templates, always show Custom + fallback templates
+        const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+        setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+      } else {
+        console.warn('[LeftSidebar] No company strategy found in response');
+        
+        // Even if no strategy templates, always show Custom + fallback templates
+        const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+        setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+      }
+    } catch (error) {
+      console.error('Failed to fetch company strategy templates:', error);
+      
+      // On error, still ensure Custom is available with current fallback templates
+      const customTemplate = {
+        template_key: 'custom',
+        template_name: 'Custom',
+        template_emoji: '✏️',
+        template_description: 'Create your own custom content without pre-built templates',
+        strategyPercentage: 0,
+        companyId: templateData.companyId,
+        isCustom: true
+      };
+      const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+      setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+    }
+  };
+  
+  const fetchAvailableTemplatesForDirectAccess = async (companyId: string) => {
+    try {
+      console.log('[LeftSidebar] Fetching real templates for direct access, company:', companyId);
+      
+      // First fetch company data to get business type
+      let directAccessCompanyData = null;
+      let directAccessOnboardingData = null;
+      
+      try {
+        directAccessCompanyData = await apiClient.getCompany(companyId);
+        console.log('[LeftSidebar] Direct access company data:', directAccessCompanyData);
+        
+        // Handle nested API response structure
+        const actualCompanyData = directAccessCompanyData.data?.company || directAccessCompanyData.data || directAccessCompanyData;
+        directAccessCompanyData = actualCompanyData;
+        directAccessOnboardingData = actualCompanyData.onboarding_data || {};
+      } catch (error) {
+        console.warn('[LeftSidebar] Could not fetch company data for direct access:', error);
+      }
+      
+      // Create custom template for this company
+      const customTemplate = {
+        template_key: 'custom',
+        template_name: 'Custom',
+        template_emoji: '✏️',
+        template_description: 'Create your own custom content without pre-built templates', 
+        strategyPercentage: 0,
+        companyId: companyId,
+        isCustom: true
+      };
+      
+      // Get the actual company strategy first
+      const strategyResponse = await apiClient.getCompanyStrategy(companyId);
+      console.log('[LeftSidebar] Direct access strategy response:', strategyResponse);
+      
+      if (strategyResponse.success && strategyResponse.data?.company_strategy) {
+        const companyStrategy = strategyResponse.data.company_strategy;
+        console.log('[LeftSidebar] Direct access company strategy found:', companyStrategy.strategy_template?.name);
+        
+        // Now get the content mix for this strategy template
+        if (companyStrategy.strategy_template_id) {
+          console.log('[LeftSidebar] Direct access fetching content mix for strategy template:', companyStrategy.strategy_template_id);
+          
+          try {
+            const contentMixResponse = await apiClient.getStrategyContentMix(companyStrategy.strategy_template_id);
+            console.log('[LeftSidebar] Direct access strategy content mix response:', contentMixResponse);
+            
+            if (contentMixResponse.success && contentMixResponse.data?.content_mix) {
+              const contentMix = contentMixResponse.data.content_mix;
+              console.log('[LeftSidebar] Direct access real database templates from content mix:', contentMix);
+              
+              // Convert content mix to templates format
+              const formattedTemplates = contentMix.map((mixItem: any) => {
+                const template = mixItem.content_template;
+                console.log('[LeftSidebar] Direct access processing template from mix:', template.template_key, 'prompt length:', template.prompt_content?.length);
+                return {
+                  id: mixItem.content_template_id,
+                  template_key: template.template_key,
+                  template_name: template.template_name,
+                  template_emoji: template.template_emoji || getTemplateIcon(template.template_key),
+                  template_description: template.template_description || `Template for ${template.template_name}`,
+                  strategyPercentage: mixItem.percentage || 25,
+                  prompt_content: template.prompt_content,
+                  companyId: companyId
+                };
+              });
+              
+              console.log('[LeftSidebar] Direct access formatted real templates from content mix:', formattedTemplates);
+              console.log('[LeftSidebar] Direct access sample template prompt:', formattedTemplates[0]?.prompt_content?.substring(0, 200));
+              
+              // Filter templates based on company's business type
+              const businessType = directAccessOnboardingData?.businessClassification?.businessType || 
+                                 directAccessOnboardingData?.step1?.businessType || 
+                                 directAccessCompanyData?.business_type || 
+                                 'both'; // Default to 'both' if no business type found
+              
+              console.log('[LeftSidebar] Direct access company business type for filtering:', businessType);
+              
+              // Apply business type filtering
+              const filteredTemplates = filterTemplatesByBusinessType([customTemplate, ...formattedTemplates], businessType);
+              setAvailableTemplates(filteredTemplates);
+              return;
+            } else {
+              console.warn('[LeftSidebar] Direct access no content mix found for strategy template');
+            }
+          } catch (mixError) {
+            console.error('[LeftSidebar] Direct access error fetching strategy content mix:', mixError);
+          }
+        } else {
+          console.warn('[LeftSidebar] Direct access no strategy_template_id found in company strategy');
+        }
+        
+        // Fallback: Check if content_templates exists directly (legacy)
+        if (companyStrategy.content_templates) {
+          const realTemplates = companyStrategy.content_templates;
+          console.log('[LeftSidebar] Direct access found legacy content_templates:', realTemplates);
+          
+          const formattedTemplates = realTemplates.map((template: any) => {
+            console.log('[LeftSidebar] Direct access processing legacy template:', template.template_key, 'prompt length:', template.prompt_content?.length);
+            return {
+              id: template.id,
+              template_key: template.template_key,
+              template_name: template.template_name,
+              template_emoji: template.template_emoji || getTemplateIcon(template.template_key),
+              template_description: template.template_description || `Template for ${template.template_name}`,
+              strategyPercentage: template.strategyPercentage || 25,
+              prompt_content: template.prompt_content || template.template_content || template.content || template.prompt,
+              companyId: companyId
+            };
+          });
+          
+          // Filter templates based on company's business type
+          const businessType = directAccessOnboardingData?.businessClassification?.businessType || 
+                             directAccessOnboardingData?.step1?.businessType || 
+                             directAccessCompanyData?.business_type || 
+                             'both';
+          
+          console.log('[LeftSidebar] Direct access legacy - Company business type for filtering:', businessType);
+          const filteredTemplates = filterTemplatesByBusinessType([customTemplate, ...formattedTemplates], businessType);
+          setAvailableTemplates(filteredTemplates);
+          return;
+        }
+        
+        console.warn('[LeftSidebar] Direct access - No templates found in company strategy response');
+        console.log('[LeftSidebar] Direct access strategy response structure:', JSON.stringify(strategyResponse, null, 2));
+        
+        // Even if no strategy templates, always show Custom + fallback templates
+        const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+        setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+      } else {
+        console.warn('[LeftSidebar] Direct access - No company strategy found in response');
+        
+        // Even if no strategy templates, always show Custom + fallback templates
+        const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+        setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+      }
+    } catch (error) {
+      console.error('Failed to fetch company strategy templates for direct access:', error);
+      
+      // On error, still ensure Custom is available with current fallback templates
+      const customTemplate = {
+        template_key: 'custom',
+        template_name: 'Custom',
+        template_emoji: '✏️',
+        template_description: 'Create your own custom content without pre-built templates',
+        strategyPercentage: 0,
+        companyId: companyId,
+        isCustom: true
+      };
+      const fallbackTemplates = availableTemplates.filter(t => t.template_key !== 'custom');
+      setAvailableTemplates([customTemplate, ...fallbackTemplates]);
+    }
+  };
+  
+  const handleTemplateSwitch = (newTemplateKey: string) => {
+    console.log('[LeftSidebar] === TEMPLATE SWITCHING DEBUG ===');
+    console.log('[LeftSidebar] Switching to template:', newTemplateKey);
+    console.log('[LeftSidebar] Current database template:', templateData?.template_key);
+    console.log('[LeftSidebar] Current selected template:', currentTemplate?.template_key);
+    console.log('[LeftSidebar] Available templates count:', availableTemplates.length);
+    console.log('[LeftSidebar] Available templates:', availableTemplates.map(t => ({ 
+      key: t.template_key, 
+      name: t.template_name, 
+      hasPrompt: !!t.prompt_content,
+      isCustom: !!t.isCustom,
+      promptPreview: t.prompt_content?.substring(0, 50) + '...'
+    })));
+    
+    // Find the template in availableTemplates (which now contains real database templates)
+    const selectedTemplate = availableTemplates.find(t => t.template_key === newTemplateKey);
+    
+    if (selectedTemplate) {
+      console.log('[LeftSidebar] ✅ Found template:', selectedTemplate.template_name);
+      console.log('[LeftSidebar] Template type:', selectedTemplate.isCustom ? 'Custom' : 'Database');
+      console.log('[LeftSidebar] Template has prompt_content:', !!selectedTemplate.prompt_content);
+      console.log('[LeftSidebar] Template prompt length:', selectedTemplate.prompt_content?.length || 0);
+      console.log('[LeftSidebar] Template prompt preview:', selectedTemplate.prompt_content?.substring(0, 150));
+      
+      // For custom templates, don't try to process prompts
+      if (selectedTemplate.isCustom) {
+        console.log('[LeftSidebar] Setting custom template - no prompt processing needed');
+        setCurrentTemplate(selectedTemplate);
+        setPersonalizedPrompt(''); // Clear any previous prompt
+      } else {
+        console.log('[LeftSidebar] Setting database template - will process prompt');
+        console.log('[LeftSidebar] About to set currentTemplate to:', {
+          template_key: selectedTemplate.template_key,
+          template_name: selectedTemplate.template_name,
+          has_prompt_content: !!selectedTemplate.prompt_content
+        });
+        
+        // Set the selected template
+        setCurrentTemplate(selectedTemplate);
+        
+        // Clear personalized prompt to force regeneration
+        setPersonalizedPrompt('');
+      }
+    } else {
+      console.error('[LeftSidebar] ❌ Template not found in available templates:', newTemplateKey);
+      console.error('[LeftSidebar] Available template keys:', availableTemplates.map(t => t.template_key));
+      console.error('[LeftSidebar] This is why you\'re seeing fallback templates!');
+    }
+  };
+  
+  const getTemplateIcon = (templateKey: string) => {
+    const templateIcons = {
+      'custom': '✏️',
+      'goal_aligned_post': '🎯',
+      'product_showcase': '✨',
+      'brand_personality_post': '💫',
+      'business_introduction_post': '🏢'
+    };
+    return templateIcons[templateKey as keyof typeof templateIcons] || '📝';
   };
   
   const getPlatformRules = (platformValue: string) => {
@@ -297,18 +861,20 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
   };
   
   const handleGenerateContent = async () => {
-    if (!user || !templateData) {
-      console.error('[LeftSidebar] Missing user or template data:', { user: !!user, templateData: !!templateData });
+    // Use currentTemplate if it exists (selected template), otherwise use templateData (database)
+    const activeTemplate = currentTemplate || templateData;
+    if (!user || !activeTemplate) {
+      console.error('[LeftSidebar] Missing user or template data:', { user: !!user, activeTemplate: !!activeTemplate });
       return;
     }
     
     // Use the personalized prompt if available, otherwise fall back to original
-    const promptToUse = personalizedPrompt || templateData.prompt_content;
+    const promptToUse = personalizedPrompt || activeTemplate.prompt_content;
     
     console.log('[LeftSidebar] Generating content with:', {
-      company_id: templateData.companyId,
-      template_id: templateData.id,
-      template_key: templateData.template_key,
+      company_id: activeTemplate.companyId || templateData.companyId,
+      template_id: activeTemplate.id || templateData.id,
+      template_key: activeTemplate.template_key,
       platform,
       custom_instructions: customInstructions.trim() || undefined,
       include_image: includeImage,
@@ -320,9 +886,9 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
     setIsGenerating(true);
     try {
       const response = await apiClient.generateContent({
-        company_id: templateData.companyId,
-        template_id: templateData.id,
-        template_key: templateData.template_key,
+        company_id: activeTemplate.companyId || templateData.companyId,
+        template_id: activeTemplate.id || templateData.id,
+        template_key: activeTemplate.template_key,
         platform,
         custom_instructions: customInstructions.trim() || undefined,
         include_image: includeImage,
@@ -379,189 +945,356 @@ export function LeftSidebar({ selectedTemplate, onTemplateSelect, onGenerateFrom
 
         <ScrollArea className="flex-1">
           <TabsContent value="templates" className="p-4 space-y-4 m-0">
-            {templateData ? (
+            {templateLoading ? (
+              /* Loading Template Data */
+              <div className="space-y-4">
+                <div className="text-center py-8">
+                  <Loader2 className="h-8 w-8 mx-auto mb-4 text-muted-foreground animate-spin" />
+                  <h3 className="text-sm font-medium mb-2">Loading Template</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Restoring your content template...
+                  </p>
+                </div>
+              </div>
+            ) : templateData ? (
               /* Selected Template Generation Settings */
               <div className="space-y-4">
+                {/* Platform Selection - Moved to top outside cards */}
+                <div className="space-y-2">
+                  <Label htmlFor="platform" className="text-xs font-medium">Platform</Label>
+                  <Select value={platform} onValueChange={setPlatform}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Select platform">
+                        <div className="flex items-center gap-2">
+                          <PlatformIcon platform={platform} size={16} />
+                          <span>{platforms.find(p => p.value === platform)?.label}</span>
+                        </div>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {platforms.map((p) => (
+                        <SelectItem key={p.value} value={p.value}>
+                          <div className="flex items-center gap-2">
+                            <PlatformIcon platform={p.value} size={16} />
+                            <span className="text-xs">{p.label}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 {/* Template Selection */}
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm">Selected Template</CardTitle>
+                    <CardTitle className="text-sm">Select Template</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">{templateData.template_emoji}</span>
-                      <div className="flex-1">
-                        <div className="font-medium text-sm">{templateData.template_name}</div>
-                        <Badge variant="secondary" className="text-xs mt-1">
-                          {templateData.strategyPercentage}% of strategy
-                        </Badge>
-                      </div>
-                    </div>
-                    
-                    {templateData.template_description && (
-                      <p className="text-xs text-muted-foreground">
-                        {templateData.template_description}
-                      </p>
-                    )}
-                    
-                    {/* Template Switcher */}
-                    <div className="pt-2 border-t">
-                      <Label className="text-xs font-medium mb-2 block">Switch Template</Label>
-                      <Select value={templateData.template_key} onValueChange={(value) => {
-                        // TODO: Add template switching logic
-                        console.log('Switch to template:', value);
-                      }}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Choose different template" />
+                    {/* Template Switcher - Moved to top */}
+                    <div>
+                      <Select 
+                        value={(() => {
+                          const preferredValue = currentTemplate?.template_key || templateData?.template_key || 'custom';
+                          console.log('[LeftSidebar] Preferred Select value:', preferredValue);
+                          console.log('[LeftSidebar] Available template keys:', availableTemplates.map(t => t.template_key));
+                          
+                          // Check if preferred value exists in available options
+                          const valueExists = availableTemplates.some(t => t.template_key === preferredValue);
+                          console.log('[LeftSidebar] Preferred value exists in options:', valueExists);
+                          
+                          if (valueExists) {
+                            return preferredValue;
+                          } else if (availableTemplates.length > 0) {
+                            // Fall back to first available template if preferred doesn't exist
+                            console.log('[LeftSidebar] Falling back to first available template:', availableTemplates[0].template_key);
+                            return availableTemplates[0].template_key;
+                          } else {
+                            // If no templates available yet, return empty string to show placeholder
+                            console.log('[LeftSidebar] No templates available yet, showing placeholder');
+                            return '';
+                          }
+                        })()} 
+                        onValueChange={handleTemplateSwitch}
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Choose template" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="goal_aligned_post">
-                            <div className="flex items-center gap-2">
-                              <span>🎯</span>
-                              <span className="text-xs">Goal-Aligned Post</span>
-                            </div>
-                          </SelectItem>
-                          <SelectItem value="product_showcase">
-                            <div className="flex items-center gap-2">
-                              <span>✨</span>
-                              <span className="text-xs">Product Showcase</span>
-                            </div>
-                          </SelectItem>
-                          <SelectItem value="brand_personality">
-                            <div className="flex items-center gap-2">
-                              <span>💫</span>
-                              <span className="text-xs">Brand Personality Post</span>
-                            </div>
-                          </SelectItem>
-                          <SelectItem value="business_introduction">
-                            <div className="flex items-center gap-2">
-                              <span>🏢</span>
-                              <span className="text-xs">Business Introduction</span>
-                            </div>
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Generation Settings */}
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-sm">Generation Settings</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {/* Platform Selection */}
-                    <div className="space-y-2">
-                      <Label htmlFor="platform" className="text-xs font-medium">Platform</Label>
-                      <Select value={platform} onValueChange={setPlatform}>
-                        <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Select platform" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {platforms.map((p) => (
-                            <SelectItem key={p.value} value={p.value}>
+                          {Array.isArray(availableTemplates) && availableTemplates.map((template) => (
+                            <SelectItem key={template.template_key} value={template.template_key}>
                               <div className="flex items-center gap-2">
-                                <span>{p.icon}</span>
-                                <span className="text-xs">{p.label}</span>
+                                <span>{getTemplateIcon(template.template_key)}</span>
+                                <span className="text-sm">{template.template_name}</span>
                               </div>
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      
                     </div>
-
-
-                    {/* Show Prompt Preview Toggle */}
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="show-prompt" className="text-xs font-medium">Show Prompt Preview</Label>
-                        <p className="text-xs text-muted-foreground">
-                          View personalized prompt
-                        </p>
+                    
+                    {/* Template Details - Moved below dropdown */}
+                    <div className="pt-2 border-t space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">Strategy Usage</span>
+                        <Badge variant="secondary" className="text-xs">
+                          {currentTemplate?.strategyPercentage || templateData.strategyPercentage}% of strategy
+                        </Badge>
                       </div>
-                      <Switch
-                        id="show-prompt"
-                        checked={showPromptPreview}
-                        onCheckedChange={setShowPromptPreview}
-                      />
+                      
+                      {(currentTemplate?.template_description || templateData.template_description) && (
+                        <p className="text-xs text-muted-foreground">
+                          {currentTemplate?.template_description || templateData.template_description}
+                        </p>
+                      )}
                     </div>
+                    
+                    {/* Show Prompt Preview Toggle - Only show for non-custom templates */}
+                    {!((currentTemplate || templateData)?.isCustom) && (
+                      <div className="pt-2 border-t">
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-0.5">
+                            <Label htmlFor="show-prompt" className="text-xs font-medium">Show Prompt Preview</Label>
+                            <p className="text-xs text-muted-foreground">
+                              View personalized prompt
+                            </p>
+                          </div>
+                          <Switch
+                            id="show-prompt"
+                            checked={showPromptPreview}
+                            onCheckedChange={setShowPromptPreview}
+                          />
+                        </div>
 
-                    {/* Prompt Preview - Moved here */}
-                    {showPromptPreview && personalizedPrompt && (
-                      <div className="space-y-2">
-                        <div className="bg-muted p-3 rounded-md text-xs max-h-32 overflow-y-auto">
-                          <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed">
-                            {personalizedPrompt || 'Loading personalized prompt...'}
-                          </pre>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs">
-                          {personalizedPrompt.includes('{') ? (
-                            <>
-                              <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
-                              <span className="text-yellow-600">Some placeholders not replaced - check company data</span>
-                            </>
-                          ) : (
-                            <>
-                              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                              <span className="text-green-600">Fully personalized with your business data</span>
-                            </>
-                          )}
-                        </div>
+                        {/* Prompt Preview - Moved here */}
+                        {showPromptPreview && (
+                          <div className="space-y-2 mt-3">
+                            <div className="bg-muted p-3 rounded-md text-xs max-h-32 overflow-y-auto">
+                              <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed">
+                                {personalizedPrompt || (currentTemplate || templateData)?.prompt_content || 'Loading personalized prompt...'}
+                              </pre>
+                            </div>
+                            {personalizedPrompt ? (
+                              <div className="flex items-center gap-2 text-xs">
+                                {personalizedPrompt.includes('{') ? (
+                                  <>
+                                    <span className="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                                    <span className="text-yellow-600">Some placeholders not replaced - check company data</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                                    <span className="text-green-600">Fully personalized with your business data</span>
+                                  </>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 text-xs">
+                                <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                                <span className="text-blue-600">Raw template prompt (not yet personalized)</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
-
-                    {/* Include Image Toggle */}
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="include-image" className="text-xs font-medium">Include Image</Label>
-                        <p className="text-xs text-muted-foreground">
-                          Generate AI image descriptions
-                        </p>
+                    
+                    
+                    {/* Include Image Toggle - Moved to template card */}
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="include-image" className="text-xs font-medium">Include Image</Label>
+                          <p className="text-xs text-muted-foreground">
+                            Generate AI image descriptions
+                          </p>
+                        </div>
+                        <Switch
+                          id="include-image"
+                          checked={includeImage}
+                          onCheckedChange={setIncludeImage}
+                        />
                       </div>
-                      <Switch
-                        id="include-image"
-                        checked={includeImage}
-                        onCheckedChange={setIncludeImage}
-                      />
                     </div>
-
-                    {/* Generate Content Button */}
-                    <Button 
-                      onClick={handleGenerateContent}
-                      disabled={isGenerating}
-                      className="w-full"
-                      size="sm"
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="w-3 h-3 mr-2 animate-spin" />
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3 h-3 mr-2" />
-                          Generate Content
-                        </>
-                      )}
-                    </Button>
                   </CardContent>
                 </Card>
 
+                {/* Generate Content Button - Moved outside cards but inside left panel */}
+                <Button 
+                  onClick={handleGenerateContent}
+                  disabled={isGenerating}
+                  className="w-full"
+                  size="sm"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-3 h-3 mr-2 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3 mr-2" />
+                      Generate Content
+                    </>
+                  )}
+                </Button>
+
+              </div>
+            ) : user?.company_id ? (
+              /* Direct Access - Show Platform and Template Controls */
+              <div className="space-y-4">
+                {/* Platform Selection - Always visible for direct access */}
+                <div className="space-y-2">
+                  <Label htmlFor="platform" className="text-xs font-medium">Platform</Label>
+                  <Select value={platform} onValueChange={setPlatform}>
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Select platform">
+                        <div className="flex items-center gap-2">
+                          <PlatformIcon platform={platform} size={16} />
+                          <span>{platforms.find(p => p.value === platform)?.label}</span>
+                        </div>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {platforms.map((p) => (
+                        <SelectItem key={p.value} value={p.value}>
+                          <div className="flex items-center gap-2">
+                            <PlatformIcon platform={p.value} size={16} />
+                            <span className="text-xs">{p.label}</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Template Selection */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm">Select Template</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {/* Template Switcher */}
+                    <div>
+                      <Select 
+                        value={(() => {
+                          const preferredValue = currentTemplate?.template_key || 'custom';
+                          console.log('[LeftSidebar] Direct access preferred Select value:', preferredValue);
+                          console.log('[LeftSidebar] Direct access available template keys:', availableTemplates.map(t => t.template_key));
+                          
+                          // Check if preferred value exists in available options
+                          const valueExists = availableTemplates.some(t => t.template_key === preferredValue);
+                          console.log('[LeftSidebar] Direct access preferred value exists in options:', valueExists);
+                          
+                          if (valueExists) {
+                            return preferredValue;
+                          } else if (availableTemplates.length > 0) {
+                            // Fall back to first available template if preferred doesn't exist
+                            console.log('[LeftSidebar] Direct access falling back to first available template:', availableTemplates[0].template_key);
+                            return availableTemplates[0].template_key;
+                          } else {
+                            // If no templates available yet, return custom
+                            console.log('[LeftSidebar] Direct access no templates available yet, defaulting to custom');
+                            return 'custom';
+                          }
+                        })()} 
+                        onValueChange={handleTemplateSwitch}
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Choose template" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Array.isArray(availableTemplates) && availableTemplates.map((template) => (
+                            <SelectItem key={template.template_key} value={template.template_key}>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm">{template.template_emoji}</span>
+                                <div className="flex flex-col">
+                                  <span className="text-sm font-medium">{template.template_name}</span>
+                                  {template.strategyPercentage > 0 && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {template.strategyPercentage}% of strategy
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Template Description */}
+                    {currentTemplate && (
+                      <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+                        {currentTemplate.template_description}
+                      </div>
+                    )}
+
+                    {/* Custom Instructions */}
+                    <div>
+                      <Label htmlFor="custom-instructions" className="text-xs font-medium">
+                        Custom Instructions (Optional)
+                      </Label>
+                      <Textarea
+                        id="custom-instructions"
+                        placeholder="Add any specific instructions or requirements..."
+                        value={customInstructions}
+                        onChange={(e) => setCustomInstructions(e.target.value)}
+                        className="mt-1 text-xs min-h-[60px] resize-none"
+                      />
+                    </div>
+                    
+                    {/* Include Image Toggle */}
+                    <div className="pt-2 border-t">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="include-image" className="text-xs font-medium">Include Image</Label>
+                          <p className="text-xs text-muted-foreground">
+                            Generate AI image descriptions
+                          </p>
+                        </div>
+                        <Switch
+                          id="include-image"
+                          checked={includeImage}
+                          onCheckedChange={setIncludeImage}
+                        />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Generate Content Button */}
+                <Button 
+                  onClick={handleGenerateContent}
+                  disabled={isGenerating}
+                  className="w-full"
+                  size="sm"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-3 h-3 mr-2 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3 h-3 mr-2" />
+                      Generate Content
+                    </>
+                  )}
+                </Button>
               </div>
             ) : (
-              /* No Template Selected - Show Categories */
+              /* No User/Company - Show Error */
               <div className="space-y-4">
                 <div className="text-center py-8">
                   <Layout className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="text-sm font-medium mb-2">No Template Selected</h3>
+                  <h3 className="text-sm font-medium mb-2">No Company Access</h3>
                   <p className="text-xs text-muted-foreground mb-4">
-                    Select a template from your content strategy to get started
+                    Please ensure you have a company assigned to access the AI Content Editor
                   </p>
-                  <Button variant="outline" size="sm" onClick={() => window.history.back()}>
-                    Back to Strategy
-                  </Button>
+                  <div className="space-y-2">
+                    <Button variant="outline" size="sm" onClick={() => window.history.back()}>
+                      Back to Dashboard
+                    </Button>
+                  </div>
                 </div>
               </div>
             )}

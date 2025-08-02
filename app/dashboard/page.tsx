@@ -16,6 +16,7 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import CompanySelector from '@/components/CompanySelector';
 import StrategyCard from '@/components/StrategyCard';
 import { GeneratedContentCard } from '@/components/GeneratedContentCard';
+import { RSSFeedWidget } from '@/components/RSSFeedWidget';
 import dataJson from './data.json';
 
 const data = dataJson as Array<{
@@ -207,6 +208,15 @@ export default function DashboardPage() {
             />
           )}
         </div>
+
+        {/* RSS Feed Widget - Industry News */}
+        {user?.company_id && (
+          <RSSFeedWidget 
+            companyId={user.company_id}
+            className="w-full"
+            maxArticles={6}
+          />
+        )}
 
         {/* Interactive Chart */}
         <ChartAreaInteractive />

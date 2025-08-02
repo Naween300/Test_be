@@ -250,8 +250,8 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                 key={post.id} 
                 className="border rounded-lg p-3 hover:bg-muted/30 transition-colors"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="flex-1 space-y-2 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-lg">
                         {getPlatformIcon(post.generated_content.platform)}
@@ -286,13 +286,13 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-1 ml-2">
+                  <div className="flex items-center gap-1 sm:ml-2 flex-wrap sm:flex-nowrap justify-center sm:justify-start">
                     <Button 
                       variant="outline" 
                       size="sm"
                       onClick={() => handleEditPost(post)}
                       title="Edit in AI Content Editor"
-                      className="h-8 w-8 p-0"
+                      className="h-8 w-8 p-0 shrink-0"
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -304,7 +304,7 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                           size="sm"
                           onClick={() => setSelectedPost(post)}
                           title="View Details"
-                          className="h-8 w-8 p-0"
+                          className="h-8 w-8 p-0 shrink-0"
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
@@ -391,7 +391,7 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                       size="sm"
                       onClick={() => copyPostContent(post)}
                       title="Copy Content"
-                      className="h-8 w-8 p-0"
+                      className="h-8 w-8 p-0 shrink-0"
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
@@ -402,7 +402,7 @@ export function GeneratedContentCard({ companyId, className = '' }: GeneratedCon
                       onClick={() => openDeleteDialog(post)}
                       disabled={deletingPostId === post.id}
                       title="Delete Content"
-                      className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200"
+                      className="h-8 w-8 p-0 shrink-0 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200"
                     >
                       <Trash2 className={`w-4 h-4 ${deletingPostId === post.id ? 'animate-pulse' : ''}`} />
                     </Button>

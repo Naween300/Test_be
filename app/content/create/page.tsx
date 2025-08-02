@@ -29,7 +29,7 @@ function CreateContentPageContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const contentId = searchParams.get('contentId');
-  const { selectedTemplate: templateData, clearTemplate } = useTemplate();
+  const { selectedTemplate: templateData, setSelectedTemplate, setCustomTemplate, clearTemplate, isLoading: templateLoading } = useTemplate();
   const router = useRouter();
   
   const [currentContent, setCurrentContent] = useState<GeneratedContent>({
@@ -42,7 +42,7 @@ function CreateContentPageContent() {
   });
   
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [companyData, setCompanyData] = useState<any>(null);
   const [activeLeftTab, setActiveLeftTab] = useState('templates');
   const [showExitDialog, setShowExitDialog] = useState(false);
@@ -75,6 +75,25 @@ function CreateContentPageContent() {
     }
   }, [user?.company_id]);
 
+  // Set default custom template if no template is selected and not editing existing content
+  useEffect(() => {
+    console.log('=== TEMPLATE DEFAULT CHECK ===');
+    console.log('templateLoading:', templateLoading);
+    console.log('templateData:', templateData);
+    console.log('contentId:', contentId);
+    console.log('user.company_id:', user?.company_id);
+    
+    // Only set custom template if:
+    // 1. Template loading is complete
+    // 2. No template is currently selected
+    // 3. Not editing existing content
+    // 4. User has company_id
+    if (!templateLoading && !templateData && !contentId && user?.company_id) {
+      console.log('[CreatePage] Setting default custom template');
+      setCustomTemplate(user.company_id);
+    }
+  }, [templateLoading, templateData, contentId, user?.company_id, setCustomTemplate]);
+
   // Load existing content if editing
   useEffect(() => {
     if (contentId && user?.company_id) {
@@ -104,6 +123,8 @@ function CreateContentPageContent() {
       const existingContent = history.find(item => item.id === contentId);
       
       if (existingContent) {
+        console.log('[CreatePage] Loading existing content for edit:', existingContent);
+        
         setCurrentContent({
           id: existingContent.id,
           caption: existingContent.generated_content.caption,
@@ -113,6 +134,48 @@ function CreateContentPageContent() {
           platform: existingContent.generated_content.platform,
           content_type: existingContent.generated_content.content_type || 'post'
         });
+        
+        // Set the template that was used to generate this content
+        if (existingContent.template_key && user?.company_id) {
+          console.log('[CreatePage] Setting template for edit:', existingContent.template_key);
+          
+          // Try to get the template data from the strategy API
+          try {
+            const strategyResponse = await apiClient.getCompanyStrategy(user.company_id);
+            if (strategyResponse.success && strategyResponse.data?.company_strategy?.content_templates) {
+              const templates = strategyResponse.data.company_strategy.content_templates;
+              const matchingTemplate = templates.find((t: any) => t.template_key === existingContent.template_key);
+              
+              if (matchingTemplate) {
+                const templateData = {
+                  id: matchingTemplate.id || existingContent.template_key,
+                  template_name: matchingTemplate.template_name || existingContent.template_key.replace(/_/g, ' '),
+                  template_emoji: matchingTemplate.template_emoji || '📝',
+                  template_key: matchingTemplate.template_key,
+                  prompt_content: matchingTemplate.prompt_content,
+                  template_description: matchingTemplate.template_description,
+                  strategyPercentage: matchingTemplate.strategyPercentage || 25,
+                  companyId: user.company_id
+                };
+                
+                console.log('[CreatePage] Setting template data for edit:', templateData);
+                setSelectedTemplate(templateData);
+              } else {
+                console.log('[CreatePage] Template not found in strategy, setting custom template');
+                setCustomTemplate(user.company_id);
+              }
+            } else {
+              console.log('[CreatePage] No strategy templates found, setting custom template');
+              setCustomTemplate(user.company_id);
+            }
+          } catch (error) {
+            console.error('[CreatePage] Error loading template for edit:', error);
+            setCustomTemplate(user.company_id);
+          }
+        } else {
+          console.log('[CreatePage] No template_key found, setting custom template');
+          setCustomTemplate(user.company_id);
+        }
       }
     } catch (error) {
       console.error('Error loading existing content:', error);
@@ -213,8 +276,8 @@ function CreateContentPageContent() {
         <div className="flex flex-1 overflow-hidden">
           {/* Left Sidebar - Templates & Tools */}
           <LeftSidebar 
-            selectedTemplate={selectedTemplate}
-            onTemplateSelect={setSelectedTemplate}
+            selectedTemplate={selectedTemplateId}
+            onTemplateSelect={setSelectedTemplateId}
             onGenerateFromTemplate={(template) => {
               handleGenerateContent(`Generate content using ${template} template`, template);
             }}
