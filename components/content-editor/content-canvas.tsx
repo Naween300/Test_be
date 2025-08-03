@@ -700,7 +700,21 @@ export function ContentCanvas({ content, onContentUpdate, isLoading, companyData
                       src={content.image_url} 
                       alt={content.image_description || 'Generated content'}
                       className="w-full h-full object-cover"
+                      onLoad={() => console.log('✅ Image loaded successfully:', content.image_url?.substring(0, 100))}
+                      onError={(e) => {
+                        console.error('❌ Image failed to load:', content.image_url?.substring(0, 100));
+                        console.error('Image URL type:', typeof content.image_url);
+                        console.error('Image URL length:', content.image_url?.length);
+                        console.error('Full error:', e);
+                      }}
                     />
+                    {/* Debug info */}
+                    <div className="absolute top-2 left-2 bg-black/70 text-white text-xs p-1 rounded">
+                      {content.image_url ? 
+                        `IMG: ${content.image_url.substring(0, 20)}...` : 
+                        'No image URL'
+                      }
+                    </div>
                   </div>
                 ) : (
                   <div 

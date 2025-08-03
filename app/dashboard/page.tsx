@@ -3,17 +3,11 @@
 import { useAuth } from '@/lib/auth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Sparkles, Building2, Users, BarChart3, Wifi, WifiOff, Plus, TrendingUp, Calendar, FileText, Server, Activity, User } from 'lucide-react';
+import { Sparkles, BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiClient } from '@/lib/api';
-import { SectionCards } from '@/components/section-cards';
-import { ChartAreaInteractive } from '@/components/chart-area-interactive';
-import { DataTable } from '@/components/data-table';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import CompanySelector from '@/components/CompanySelector';
 import StrategyCard from '@/components/StrategyCard';
 import { GeneratedContentCard } from '@/components/GeneratedContentCard';
 import { RSSFeedWidget } from '@/components/RSSFeedWidget';
@@ -32,11 +26,7 @@ const data = dataJson as Array<{
 export default function DashboardPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
-  const [currentCompanyId, setCurrentCompanyId] = useState('1');
-  const [connectionStatus, setConnectionStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking');
-  const [apiInfo, setApiInfo] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
-  const [backendHealth, setBackendHealth] = useState<'unknown' | 'healthy' | 'unhealthy'>('unknown');
   const [onboardingCheck, setOnboardingCheck] = useState<'checking' | 'complete' | 'incomplete'>('checking');
 
   // Handle hydration
@@ -71,74 +61,6 @@ export default function DashboardPage() {
     checkOnboardingStatus();
   }, [mounted, isLoading, user, router, onboardingCheck]);
 
-  // Comprehensive backend and API testing
-  useEffect(() => {
-    if (!mounted) return;
-    
-    const runDiagnostics = async () => {
-      console.log('Running comprehensive backend diagnostics...');
-      
-      // 1. Test backend health first
-      try {
-        console.log('Step 1: Checking backend health...');
-        const healthResponse = await fetch('http://localhost:8000/health', {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' }
-        });
-        
-        if (healthResponse.ok) {
-          setBackendHealth('healthy');
-          console.log('✓ Backend health check passed');
-        } else {
-          setBackendHealth('unhealthy');
-          setConnectionStatus('disconnected');
-          console.log('✗ Backend health check failed with status:', healthResponse.status);
-          return; // Don't proceed if backend is unhealthy
-        }
-      } catch (error) {
-        setBackendHealth('unhealthy');
-        setConnectionStatus('disconnected');
-        console.error('✗ Backend health check failed:', error);
-        return; // Don't proceed if backend is unreachable
-      }
-
-      // 2. Test API connection if backend is healthy and user is loaded
-      if (!isLoading) {
-        try {
-          const token = apiClient.getAuthToken();
-          console.log('Step 2: Testing API connection with token:', token ? 'Present' : 'Missing');
-          
-          if (token && user) {
-            console.log('Step 3: Making authenticated API call...');
-            const userInfo = await apiClient.getCurrentUser();
-            setApiInfo(userInfo);
-            setConnectionStatus('connected');
-            console.log('✓ Full API integration test successful:', userInfo);
-          } else {
-            console.log('⚠ No token or user available for API test');
-            setConnectionStatus('disconnected');
-          }
-        } catch (error) {
-          console.error('✗ API connection test failed:', error);
-          setConnectionStatus('disconnected');
-          
-          // Provide specific error guidance
-          if (error instanceof Error) {
-            if (error.message.includes('Server error')) {
-              console.log('Backend server error - check backend logs for details');
-            } else if (error.message.includes('Invalid credentials')) {
-              console.log('Token is invalid - clearing stored token');
-              apiClient.setAuthToken(null);
-            } else if (error.message.includes('fetch')) {
-              console.log('Network error - backend may not be accessible');
-            }
-          }
-        }
-      }
-    };
-
-    runDiagnostics();
-  }, [mounted, isLoading, user]);
 
   if (isLoading || onboardingCheck === 'checking') {
     return (
@@ -218,86 +140,8 @@ export default function DashboardPage() {
           />
         )}
 
-        {/* Interactive Chart */}
-        <ChartAreaInteractive />
+        {/* Removed static DataTable and Interactive Chart - replaced with real analytics when available */}
 
-        {/* Removed static DataTable - replaced with real analytics when available */}
-
-        {/* API Diagnostics Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle>API Diagnostics</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Real-time connection status and system information
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <h4 className="text-sm font-medium mb-2">Connection Status</h4>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-sm">
-                      <span>Status:</span>
-                      <Badge 
-                        variant={connectionStatus === 'connected' ? 'default' : 'destructive'}
-                      >
-                        {connectionStatus}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Backend Health:</span>
-                      <Badge 
-                        variant={
-                          backendHealth === 'healthy' ? 'default' : 
-                          backendHealth === 'unhealthy' ? 'destructive' : 
-                          'secondary'
-                        }
-                      >
-                        {backendHealth}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span>Authentication:</span>
-                      <Badge 
-                        variant={apiClient.getAuthToken() ? 'default' : 'destructive'}
-                      >
-                        {apiClient.getAuthToken() ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-                
-                <div>
-                  <h4 className="text-sm font-medium mb-2">System Info</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span>Environment:</span>
-                      <span className="font-mono">development</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>API Version:</span>
-                      <span className="font-mono">{apiInfo?.version || 'Unknown'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>User ID:</span>
-                      <span className="font-mono">{user?.user_id || 'N/A'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {apiInfo && (
-                <div>
-                  <h4 className="text-sm font-medium mb-2">Raw API Response</h4>
-                  <pre className="bg-muted p-3 rounded-md text-xs overflow-auto">
-                    {JSON.stringify(apiInfo, null, 2)}
-                  </pre>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Quick Actions - Removed Complete Onboarding, moved Company Profile to profile page */}
         <Card>

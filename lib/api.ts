@@ -1061,6 +1061,47 @@ class ApiClient {
       throw error;
     }
   }
+
+  // Enhanced Article Content
+  async getEnhancedArticleContent(articleUrl: string): Promise<{
+    success: boolean;
+    data: {
+      url: string;
+      title?: string;
+      full_content?: string;
+      content_available: boolean;
+      word_count?: number;
+      reading_time?: number;
+      images?: string[];
+      featured_image?: string;
+      sections?: Array<{
+        level: string;
+        text: string;
+      }>;
+      tags?: string[];
+      author?: string;
+      published_date?: string;
+      summary?: string;
+      extracted_at: string;
+    };
+  }> {
+    try {
+      const response = await this.request<{
+        success: boolean;
+        data: any;
+      }>('/rss/article/enhanced', {
+        method: 'POST',
+        body: JSON.stringify({
+          article_url: articleUrl
+        })
+      });
+
+      return response;
+    } catch (error) {
+      console.error('Error fetching enhanced article content:', error);
+      throw error;
+    }
+  }
 }
 
 export const apiClient = new ApiClient();

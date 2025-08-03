@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { 
   Target, 
   Calendar, 
@@ -727,11 +728,10 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
               </Button>
             </div>
             
-            <div className="space-y-3">
+            <div className="grid gap-3">
               {contentMix
                 .filter(item => item.percentage > 0)
                 .sort((a, b) => b.percentage - a.percentage)
-                .slice(0, 4) // Show top 4
                 .map((item) => {
                   // Debug logging
                   console.log('Content mix item:', item);
@@ -757,58 +757,60 @@ export default function StrategyCard({ companyId, className = '' }: StrategyCard
                     });
                   };
                   
-                  
+                  // Get card color based on ranking and content type
+                  const getCardColor = (index: number) => {
+                    const colors = [
+                      // Light theme: subtle backgrounds with dark text, Dark theme: the original dark colors
+                      'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200 dark:bg-[#192334] dark:text-white dark:border-[#2a3441] dark:hover:bg-[#243040]', // Primary - light slate
+                      'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100 dark:bg-[#1e1b2e] dark:text-white dark:border-[#2d2a3a] dark:hover:bg-[#252233]', // Secondary - light purple
+                      'bg-green-50 text-green-800 border-green-200 hover:bg-green-100 dark:bg-[#1a2e1e] dark:text-white dark:border-[#293a2d] dark:hover:bg-[#213325]', // Tertiary - light green  
+                      'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100 dark:bg-[#2e251a] dark:text-white dark:border-[#3a322a] dark:hover:bg-[#332921]', // Quaternary - light orange
+                      'bg-red-50 text-red-800 border-red-200 hover:bg-red-100 dark:bg-[#2e1a1a] dark:text-white dark:border-[#3a2929] dark:hover:bg-[#332121]' // Quinary - light red
+                    ];
+                    return colors[index % colors.length];
+                  };
+
+                  const cardIndex = contentMix
+                    .filter(item => item.percentage > 0)
+                    .sort((a, b) => b.percentage - a.percentage)
+                    .findIndex(sortedItem => sortedItem.id === item.id);
+
                   return (
-                <div key={item.id} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div 
-                      className="flex items-center space-x-2 cursor-pointer hover:bg-muted/50 rounded p-1 -m-1"
+                    <Alert 
+                      key={item.id} 
+                      className={`cursor-pointer transition-all duration-200 border-2 ${getCardColor(cardIndex)}`}
                       onClick={handleTemplateClick}
                     >
-                      <span className="text-sm">
-                        {item.content_template.template_emoji}
-                      </span>
-                      <span className="text-sm font-medium hover:text-primary">
-                        {item.content_template.template_name}
-                      </span>
-                      <Eye className="w-3 h-3 text-muted-foreground" />
-                    </div>
-                    
-                    {/* Actions - Just show percentage */}
-                    <div className="flex items-center">
-                      <span className="text-sm text-muted-foreground">
-                        {item.percentage}%
-                      </span>
-                    </div>
-                  </div>
-                  <Progress value={item.percentage} className="h-2" />
-                </div>
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center space-x-3">
+                          <span className="text-lg">
+                            {item.content_template.template_emoji}
+                          </span>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-semibold">
+                              {item.content_template.template_name}
+                            </span>
+                            <AlertDescription className="text-xs opacity-70 mt-0">
+                              {item.content_template.template_description || 'Click to create content'}
+                            </AlertDescription>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center space-x-2">
+                          <Badge variant="secondary" className="text-xs bg-white/20 text-current border-current/30 dark:bg-white/20 dark:text-white dark:border-white/30">
+                            {item.percentage}%
+                          </Badge>
+                          <Eye className="w-4 h-4 opacity-70" />
+                        </div>
+                      </div>
+                    </Alert>
                   );
                 })}
               
-              {contentMix.filter(item => item.percentage > 0).length > 4 && (
-                <Button variant="ghost" size="sm" className="w-full mt-2">
-                  <ChevronRight className="w-4 h-4 mr-1" />
-                  View all {contentMix.length} content types
-                </Button>
-              )}
             </div>
           </div>
         )}
 
-        {/* Quick Actions */}
-        <div className="pt-2">
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" size="sm">
-              <Users className="w-4 h-4 mr-2" />
-              View Details
-            </Button>
-            <Button variant="outline" size="sm">
-              <Settings className="w-4 h-4 mr-2" />
-              Customize
-            </Button>
-          </div>
-        </div>
 
         <div className="text-xs text-muted-foreground text-center pt-2">
           Strategy assigned on {new Date(strategy.assigned_at).toLocaleDateString()}

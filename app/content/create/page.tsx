@@ -29,6 +29,7 @@ function CreateContentPageContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const contentId = searchParams.get('contentId');
+  const source = searchParams.get('source');
   const { selectedTemplate: templateData, setSelectedTemplate, setCustomTemplate, clearTemplate, isLoading: templateLoading } = useTemplate();
   const router = useRouter();
   
@@ -46,6 +47,7 @@ function CreateContentPageContent() {
   const [companyData, setCompanyData] = useState<any>(null);
   const [activeLeftTab, setActiveLeftTab] = useState('templates');
   const [showExitDialog, setShowExitDialog] = useState(false);
+  const [articleContext, setArticleContext] = useState<any>(null);
 
   // Add beforeunload event listener for unsaved changes
   useEffect(() => {
@@ -100,6 +102,122 @@ function CreateContentPageContent() {
       loadExistingContent();
     }
   }, [contentId, user?.company_id]);
+
+  // Load article context if coming from RSS feed
+  useEffect(() => {
+    if (source === 'article') {
+      try {
+        const storedContext = localStorage.getItem('article_context');
+        if (storedContext) {
+          const context = JSON.parse(storedContext);
+          setArticleContext(context);
+          console.log('Loaded article context:', context);
+          
+          // Create smart initial caption with article link and business context
+          const createInitialCaption = () => {
+            const businessHook = context.industry ? 
+              `As a ${context.industry} business, this caught our attention:` : 
+              'This industry insight is worth sharing:';
+            
+            // Create properly formatted caption
+            const formattedCaption = [
+              businessHook,
+              '',
+              `"${context.title}"`,
+              '',
+              context.description?.substring(0, 150) + '...',
+              '',
+              'What are your thoughts on this trend? 💭',
+              '',
+              `📖 Read the full article: ${context.url}`,
+              '',
+              `#${context.industry || 'business'} #insights #trending`
+            ].join('\n');
+            
+            return formattedCaption;
+          };
+          
+          // Set initial content based on article with better integration
+          setCurrentContent(prev => ({
+            ...prev,
+            caption: createInitialCaption(),
+            hashtags: [
+              context.industry || 'business',
+              'insights', 
+              'trending',
+              ...(context.tags?.slice(0, 2) || [])
+            ],
+            content_type: 'news_post',
+            image_description: `Create a professional, modern graphic with the headline "${context.title}" for ${context.industry || 'business'} industry. Use clean design with readable text overlay and professional color scheme suitable for social media.`
+          }));
+          
+          // Clear the stored context
+          localStorage.removeItem('article_context');
+          
+          toast.success('Article loaded for social media creation!', {
+            description: 'Caption, hashtags, and image prompt ready'
+          });
+        }
+      } catch (error) {
+        console.error('Error loading article context:', error);
+      }
+    }
+  }, [source]);
+
+  // Handle RSS generation flow - auto-generate content when coming from RSS
+  useEffect(() => {
+    if (source === 'rss_generation' && user?.company_id) {
+      const handleRSSGeneration = async () => {
+        try {
+          const pendingContext = localStorage.getItem('pending_generation_context');
+          if (pendingContext) {
+            const context = JSON.parse(pendingContext);
+            console.log('🔄 Processing RSS generation context:', context);
+            
+            // Set article context for UI
+            setArticleContext(context.article_data);
+            
+            // Clear the pending context
+            localStorage.removeItem('pending_generation_context');
+            
+            // Start generation immediately
+            setIsLoading(true);
+            toast.info('Generating content from RSS article...', {
+              description: 'This may take a few moments'
+            });
+
+            // Generate content using the Industry News Commentary template
+            const response = await apiClient.generateContent({
+              company_id: context.company_id,
+              template_id: context.template_key,
+              template_key: context.template_key,
+              platform: context.platform,
+              custom_instructions: `RSS Article Data: ${JSON.stringify(context.article_data)}`,
+              include_image: context.include_image
+            });
+
+            if (response.status === 'success') {
+              setCurrentContent(response.generated_content);
+              toast.success('Content generated successfully!', {
+                description: 'RSS article transformed into social media post'
+              });
+            } else {
+              throw new Error(response.error_message || 'Content generation failed');
+            }
+          }
+        } catch (error) {
+          console.error('Error in RSS generation flow:', error);
+          toast.error('Failed to generate content from RSS article', {
+            description: 'You can still create content manually'
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      handleRSSGeneration();
+    }
+  }, [source, user?.company_id]);
 
   const loadCompanyData = async () => {
     try {
@@ -189,16 +307,66 @@ function CreateContentPageContent() {
     
     setIsLoading(true);
     try {
+      // Enhance prompt with article context and company information
+      let enhancedPrompt = prompt;
+      
+      if (articleContext) {
+        // Get company name for better business integration
+        const companyName = companyData?.data?.company?.name || companyData?.data?.name || companyData?.name || 'our company';
+        
+        enhancedPrompt = `
+${prompt}
+
+ARTICLE CONTEXT - Create engaging social media content that connects this industry news to our business:
+
+📰 ARTICLE DETAILS:
+- Title: ${articleContext.title}
+- Source: ${articleContext.source_name}
+- Industry: ${articleContext.industry}
+- URL: ${articleContext.url}
+- Content Preview: ${articleContext.content?.substring(0, 400)}...
+- Key Topics: ${articleContext.tags?.join(', ') || 'Industry trends, business insights'}
+
+🏢 BUSINESS CONTEXT:
+- Company: ${companyName}
+- Industry Focus: ${articleContext.industry}
+- Target Audience: ${articleContext.industry} professionals and businesses
+
+📝 CONTENT REQUIREMENTS:
+1. Start with a business-relevant hook that connects the news to our industry
+2. Include the article title in quotes on a new line
+3. Add meaningful commentary or insights that position ${companyName} as industry-aware
+4. Ask an engaging question to encourage interaction (add emoji)
+5. Include the article URL as "📖 Read the full article: ${articleContext.url}" on a new line
+6. Use relevant hashtags including #${articleContext.industry} on a new line
+7. Keep tone professional but engaging
+8. FORMAT: Use line breaks between sections for clean formatting
+9. STRUCTURE: Hook → Title → Commentary → Question → Article Link → Hashtags
+
+🖼️ IMAGE REQUIREMENTS:
+Create a professional, branded graphic that includes:
+- Article headline or key insight
+- Modern, clean design suitable for ${articleContext.industry} professionals
+- Professional color scheme
+- Readable text overlay on suitable background
+
+Make the content feel authentic and valuable, showing that ${companyName} stays current with industry trends.
+        `.trim();
+      }
+
       const response = await apiClient.generateContent({
         company_id: user.company_id,
         template_id: template || 'default',
         template_key: template || 'default',
         platform: currentContent.platform,
-        custom_instructions: prompt,
+        custom_instructions: enhancedPrompt,
         include_image: true
       });
 
       if (response.generated_content) {
+        console.log('🔍 Generated content received:', response.generated_content);
+        console.log('📸 Image URL received:', response.generated_content.image_url?.substring(0, 100));
+        console.log('🖼️ Image description:', response.generated_content.image_description);
         setCurrentContent(response.generated_content);
       }
     } catch (error) {
@@ -251,9 +419,14 @@ function CreateContentPageContent() {
                 <span className="text-muted-foreground">/</span>
                 <span className="text-sm font-medium">Create</span>
               </div>
-              <h1 className="text-xl font-semibold">AI Content Editor</h1>
+              <h1 className="text-xl font-semibold">
+                {articleContext ? 'RSS Article to Social Media' : 'AI Content Editor'}
+              </h1>
               <p className="text-sm text-muted-foreground">
-                Create and edit social media posts with AI assistance
+                {articleContext 
+                  ? `Creating content from: ${articleContext.article_title || articleContext.title || 'RSS Article'}${source === 'rss_generation' ? ' (Generating...)' : ''}`
+                  : 'Create and edit social media posts with AI assistance'
+                }
               </p>
             </div>
             <div className="flex items-center gap-2">

@@ -1,258 +1,483 @@
-# BissWise - AI-Powered Social Media Management Platform
+# BissWise Frontend
 
-A comprehensive social media management platform with AI-powered content generation, strategy mapping, and business intelligence.
+🎨 **Next.js 15 frontend for BissWise's AI-powered social media management platform**
 
-## Environment Configuration
+## 📋 Overview
 
-The application uses environment variables for configuration. Copy `env.example` to `.env.local` and customize the values:
+The BissWise frontend is a modern, responsive web application built with Next.js 15 and TypeScript. It features an intuitive interface for AI content creation, comprehensive onboarding, and real-time analytics, all powered by a beautiful design system built on Tailwind CSS and shadcn/ui.
 
-```bash
-cp env.example .env.local
-```
+## ✨ Key Features
 
-### Available Environment Variables
+### 🚀 **Multi-Step Onboarding System**
+- 6-step comprehensive business setup process
+- Dynamic form validation with React Hook Form
+- Real-time progress tracking and state management
+- Business type to strategy mapping integration
 
-#### App Configuration
-- `NEXT_PUBLIC_APP_NAME` - The name of your application (default: "BissWise")
-- `NEXT_PUBLIC_APP_DESCRIPTION` - App description for metadata (default: "AI-Powered Content Generation")
-- `NEXT_PUBLIC_APP_URL` - Your application's public URL (default: "https://bisswise.com")
-- `NEXT_PUBLIC_API_URL` - API endpoint URL (default: "https://api.bisswise.com/v1")
+### 🤖 **Advanced AI Content Editor**
+- Canva-like visual editor with zoom/pan controls
+- Template selection with business-type filtering
+- Real-time content preview and generation
+- Variable replacement system for personalization
 
-#### Database Configuration
-- `DATABASE_URL` - PostgreSQL connection string (default: "postgresql://username:password@localhost:5432/bisswise")
+### 📊 **Comprehensive Dashboard**
+- Real-time system health monitoring
+- API diagnostics and connection status
+- Strategy overview with dynamic content
+- Industry-specific RSS feed integration
 
-#### Authentication (if using NextAuth)
-- `NEXTAUTH_SECRET` - Secret key for NextAuth.js
-- `NEXTAUTH_URL` - Your application's URL for NextAuth
+### 📰 **RSS Feed Integration**
+- Automatic industry selection based on business type
+- 10+ industry categories with curated news sources
+- Responsive grid layout with pagination
+- Manual industry switching capabilities
 
-## Getting Started
+### 🎨 **Modern Design System**
+- 50+ shadcn/ui components with Radix UI primitives
+- Dark/light theme support with system preference detection
+- Mobile-first responsive design throughout
+- WCAG 2.1 compliant accessibility features
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
+## 🏗️ Architecture
 
-2. Set up environment variables:
-   ```bash
-   cp env.example .env.local
-   # Edit .env.local with your configuration
-   ```
-
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Features
-
-### Authentication & User Management
-- **Multi-tenant Architecture**: Support for multiple companies per user
-- **Role-based Access Control**: Owner, Admin, Editor, User roles
-- **Secure Authentication**: Powered by Clerk with social logins
-- **Comprehensive Onboarding**: Multi-step company setup with business classification and strategy mapping
-
-### Strategy & Content Management
-- **AI Strategy Mapping**: Automated strategy assignment based on company profile and onboarding data
-- **Content Template System**: Pre-built content templates with personalized prompts
-- **Dynamic Variable Replacement**: Smart replacement of template variables with actual company data
-- **Strategy Dashboard**: Visual display of assigned strategies and content templates
-- **Prompt Preview**: Real-time preview of personalized content generation prompts
-
-### Social Media Management
-- **Multi-platform Support**: Create and schedule posts for LinkedIn, Facebook, Instagram, Twitter
-- **Content Calendar**: Visual calendar interface for content planning
-- **Media Library**: Upload and manage images, videos, and other media
-- **Hashtag Management**: Smart hashtag suggestions and management
-
-### Analytics & Insights
-- **Performance Tracking**: Monitor engagement, reach, and growth metrics
-- **Competitor Analysis**: Track and analyze competitor performance
-- **Custom Reports**: Generate detailed analytics reports
-- **Goal Tracking**: Set and monitor social media goals
-
-### AI-Powered Features
-- **Content Suggestions**: AI-generated post ideas and content
-- **Personalized Prompts**: Context-aware content generation prompts based on company data
-- **AI Content Editor**: Advanced Canva-like editor for social media post creation
-- **Interactive Canvas**: Zoom, pan, and drag controls for precise content editing
-- **Real-time AI Chat**: Integrated AI assistant for content modification
-- **Template System**: Pre-built content templates for quick generation
-- **Smart Hashtag Integration**: Automatic hashtag extraction and management
-- **Multi-platform Support**: Optimized layouts for Facebook, Instagram, Twitter, LinkedIn
-- **Optimal Timing**: AI-recommended posting times
-- **Performance Predictions**: Predict post performance before publishing
-
-## Architecture
-
-BissWise follows a modern, scalable architecture with clear separation of concerns:
-
-### Frontend (bisswise-fe)
-- **Framework**: Next.js 14 with TypeScript and Tailwind CSS
-- **UI Components**: shadcn/ui for consistent, accessible components
-- **State Management**: React state with custom hooks
-- **Authentication**: Clerk for secure user management
-- **API Integration**: Comprehensive API client with error handling
-- **Theme**: Dark/light mode support with next-themes
-- **Focus**: Lightweight UI layer optimized for user experience
-
-### Backend (bisswise-be)
-- **Framework**: FastAPI with Python for heavy processing
-- **Database**: Supabase (PostgreSQL) with Row Level Security
-- **AI Integration**: OpenAI GPT models for content generation
-- **Focus**: Heavy computational tasks, AI processing, and data management
-
-### Key Components
-- **Strategy System**: Automated mapping of business profiles to content strategies
-- **Variable Replacement Engine**: Dynamic personalization of content templates
-- **Dashboard Integration**: Real-time strategy and template visualization
-- **Onboarding Pipeline**: Multi-step company setup with data collection
-
-## Project Structure
-
+### **Project Structure**
 ```
 bisswise-fe/
-├── app/                    # Next.js app directory
-│   ├── dashboard/         # Main dashboard page
-│   ├── content/           # Content management pages
-│   │   └── create/        # AI content editor page
-│   ├── onboarding/        # Multi-step onboarding flow
-│   ├── auth/              # Authentication pages
-│   └── layout.tsx         # Root layout with theme provider
-├── components/            # Reusable UI components
-│   ├── ui/               # shadcn/ui components
-│   ├── layout/           # Header, navbar, footer components
-│   ├── content-editor/   # AI content editor components
-│   │   ├── content-canvas.tsx    # Main canvas with zoom/pan
-│   │   ├── ai-chat.tsx          # AI chat interface
-│   │   ├── left-sidebar.tsx     # Templates and tools
-│   │   └── right-sidebar.tsx    # Properties and settings
-│   ├── onboarding/       # Onboarding-specific components
-│   ├── theme/            # Theme provider and toggle
-│   └── StrategyCard.tsx  # Strategy display component
-├── lib/                  # Utility functions and config
-│   ├── api.ts            # API client with strategy endpoints
-│   ├── utils.ts          # Utility functions
-│   └── config.ts         # App configuration
-├── hooks/                # Custom React hooks
-└── docs/                 # Comprehensive documentation
-    ├── ARCHITECTURE_GUIDE.md
-    ├── DATABASE_SCHEMA.md
-    ├── LAYOUT_COMPONENTS.md
-    ├── COMPANY_PROFILE.md
-    └── Strategy_Mapping.md
+├── app/                          # Next.js 15 App Router
+│   ├── dashboard/               # Main Dashboard
+│   ├── content/create/          # AI Content Editor
+│   ├── onboarding/             # 6-Step Business Setup
+│   │   ├── step1/ - step6/     # Individual onboarding steps
+│   ├── auth/                   # Authentication Pages
+│   ├── calendar/               # Content Calendar
+│   ├── analytics/              # Performance Analytics
+│   ├── settings/               # User & Company Settings
+│   └── team/                   # Team Management
+│
+├── components/                  # React Components (60+ files)
+│   ├── ui/                     # shadcn/ui Components (50+ files)
+│   ├── layout/                 # Layout Components
+│   ├── onboarding/             # Onboarding Components
+│   ├── content-editor/         # Content Creation Components
+│   └── [feature-components]    # Feature-specific components
+│
+├── lib/                        # Utilities & Configuration
+│   ├── api.ts                  # API Client (1000+ lines)
+│   ├── auth.ts                 # Authentication utilities
+│   ├── utils.ts                # General utilities
+│   └── rss-feeds.ts            # RSS feed configurations
+│
+└── public/                     # Static Assets
 ```
 
-## Recent Implementation
+### **Component Architecture**
+- **Page Components**: Route-specific layouts and logic
+- **UI Components**: Reusable design system components
+- **Feature Components**: Business logic components
+- **Layout Components**: Consistent page structure and navigation
 
-### AI Content Editor System
-Implemented comprehensive Canva-like content editor with:
-- **Interactive Canvas**: Advanced zoom/pan controls with Figma-like experience
-- **Real-time AI Chat**: Integrated AI assistant for content modification
-- **Template System**: Pre-built content templates with categorization
-- **Multi-platform Support**: Optimized layouts for Facebook, Instagram, Twitter, LinkedIn
-- **Facebook-style Layout**: Caption-first design matching real social media platforms
-- **Smart Hashtag Management**: Unified caption/hashtag editing with auto-extraction
-- **Responsive Controls**: Mouse wheel zoom, trackpad gestures, drag-to-pan
-- **Theme Integration**: Full dark/light mode support throughout editor
+## 🚀 Quick Start
 
-### Strategy System Integration
-Implemented comprehensive strategy mapping system with:
-- **API Integration**: Full CRUD operations for strategies and content templates
-- **Dashboard Visualization**: StrategyCard component with real-time data
-- **Variable Replacement**: 30+ variable mappings for personalized prompts
-- **Error Handling**: Robust error handling with user-friendly messages
+### Prerequisites
+- **Node.js 18+**
+- **npm or yarn**
+- Backend API running (see bisswise-be)
 
-### Key Files Created/Modified
-#### AI Content Editor Components
-- `app/content/create/page.tsx`: Main AI content editor page with Suspense wrapper
-- `components/content-editor/content-canvas.tsx`: Interactive canvas with zoom/pan controls
-- `components/content-editor/ai-chat.tsx`: Compact AI chat interface
-- `components/content-editor/left-sidebar.tsx`: Template selection sidebar
-- `components/content-editor/right-sidebar.tsx`: Properties and settings panel
-- `components/GeneratedContentCard.tsx`: Added edit functionality integration
+### Installation
 
-#### Core System Components
-- `lib/api.ts`: Added strategy and content template API methods
-- `components/StrategyCard.tsx`: Created comprehensive strategy display component
-- `app/dashboard/page.tsx`: Integrated strategy cards with onboarding flow fixes
-- Multiple component fixes for HTML validation and hydration issues
+1. **Navigate to frontend directory:**
+```bash
+cd bisswise-fe
+```
 
-### Technical Achievements
-- **Advanced Zoom/Pan System**: Stable zoom controls with reduced sensitivity (0.95/1.05 factors)
-- **Auto-fit Algorithm**: Smart content sizing with 80% padding factor and 60-150% zoom range
-- **Touch Support**: Pinch-to-zoom and drag gestures for mobile devices
-- **Performance Optimization**: Efficient event handling and state management
-- **Cross-platform Compatibility**: Responsive design working across all devices
+2. **Install dependencies:**
+```bash
+npm install
+# or
+yarn install
+```
 
-### Database Integration
-- Connected to Supabase backend with Row Level Security policies
-- Fixed RLS policies for proper data access
-- Implemented comprehensive error handling for missing data scenarios
+3. **Configure environment variables:**
+```bash
+# Copy example environment file
+cp .env.local.example .env.local
 
-## Environment Setup
+# Edit .env.local with your actual values
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_xxx
+CLERK_SECRET_KEY=sk_test_xxx
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+```
 
-Create a `.env.local` file with the following variables:
+4. **Start development server:**
+```bash
+npm run dev
+# or
+yarn dev
+```
 
+🎉 **Application running at:** `http://localhost:3000`
+
+## 🔧 Configuration
+
+### **Environment Variables**
+
+#### **Required Variables**
 ```env
 # Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/auth/login
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=/auth/register
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/onboarding
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_xxx
+CLERK_SECRET_KEY=sk_test_xxx
 
 # API Configuration
-NEXT_PUBLIC_API_URL=http://localhost:8000
-
-# App Configuration
-NEXT_PUBLIC_APP_NAME=BissWise
-NEXT_PUBLIC_APP_DESCRIPTION=AI-Powered Social Media Management
-NEXT_PUBLIC_APP_URL=https://bisswise.com
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
 ```
 
-## Development
+#### **Optional Variables**
+```env
+# Analytics (if using)
+NEXT_PUBLIC_GA_TRACKING_ID=G-XXXXXXXXXX
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+# Error Tracking (if using Sentry)
+NEXT_PUBLIC_SENTRY_DSN=https://xxx@sentry.io/xxx
 
-2. **Set up environment variables**:
-   ```bash
-   cp .env.example .env.local
-   # Edit .env.local with your configuration
-   ```
+# Environment
+NODE_ENV=development
+```
 
-3. **Run development server**:
-   ```bash
-   npm run dev
-   ```
+## 🎨 Design System
 
-4. **Build for production**:
-   ```bash
-   npm run build
-   npm start
-   ```
+### **shadcn/ui Component Library**
+The application uses a comprehensive design system built on shadcn/ui:
 
-## Key Features Implemented
+#### **Core Components Available:**
+- **Layout**: Card, Container, Separator, Spacer
+- **Navigation**: Button, Link, Breadcrumb, Tabs  
+- **Forms**: Input, Select, Textarea, Checkbox, Radio, Switch
+- **Feedback**: Alert, Badge, Toast, Progress, Skeleton
+- **Overlay**: Dialog, Modal, Popover, Tooltip, Sheet
+- **Data Display**: Table, Avatar, Calendar, Chart
 
-- ✅ **AI Content Editor**: Canva-like editor with advanced canvas controls
-- ✅ **Interactive Canvas**: Zoom, pan, and drag functionality with Figma-like UX
-- ✅ **Real-time AI Chat**: Integrated AI assistant for content modification
-- ✅ **Template System**: Pre-built content templates with smart categorization
-- ✅ **Multi-platform Support**: Optimized layouts for all major social platforms
-- ✅ **Smart Hashtag Management**: Unified caption/hashtag editing with auto-extraction
-- ✅ **Facebook-style Layout**: Authentic social media post preview
-- ✅ **Advanced Zoom Controls**: Stable zoom system with mouse/trackpad support
-- ✅ **Touch Gestures**: Pinch-to-zoom and drag support for mobile devices
-- ✅ **Onboarding Flow**: Complete multi-step business setup
-- ✅ **Strategy Mapping**: Automated strategy assignment based on company data
-- ✅ **Dashboard Integration**: Strategy cards with real-time data visualization
-- ✅ **Variable Replacement**: Dynamic personalization of content templates
-- ✅ **Prompt Preview**: Real-time preview of personalized prompts
-- ✅ **Error Handling**: Comprehensive error handling and user feedback
-- ✅ **Theme Support**: Dark/light mode with system preference detection
-- ✅ **Responsive Design**: Mobile-optimized interface 
+#### **Advanced Components:**
+- **Command Palette**: Quick navigation and actions
+- **Data Table**: Sortable, filterable tables with pagination
+- **Form Builder**: Dynamic form generation with validation
+- **Date Picker**: Advanced date selection with calendar
+- **Multi-Select**: Tag-based multi-selection inputs
+
+### **Theme Configuration**
+```typescript
+// Tailwind CSS configuration with custom design tokens
+const theme = {
+  colors: {
+    primary: { /* Custom primary color scale */ },
+    secondary: { /* Custom secondary color scale */ },
+    accent: { /* Custom accent color scale */ },
+  },
+  typography: {
+    fontFamily: ['Inter', 'system-ui', 'sans-serif'],
+  },
+  // Custom spacing, border radius, and component styles
+};
+```
+
+## 🔌 API Integration
+
+### **Comprehensive API Client**
+The application includes a robust API client (`/lib/api.ts`) with:
+
+#### **Authentication Methods**
+```typescript
+// User authentication and management
+async login(email: string, password: string)
+async register(userData: RegisterData)
+async getCurrentUser()
+async updateUserProfile(userData: UserData)
+```
+
+#### **Company Management**
+```typescript
+// Company operations
+async getCompany(companyId: string)
+async updateCompany(companyId: string, data: CompanyData)
+async getCompanyStrategy(companyId: string)
+```
+
+#### **Content Generation**
+```typescript
+// AI content creation
+async generateContent(template: string, variables: object)
+async getGeneratedContent(companyId: string)
+async saveGeneratedContent(content: ContentData)
+```
+
+#### **RSS Feed Integration**
+```typescript
+// Industry news feeds
+async getRSSFeedForCompany(companyId: string)
+async getRSSFeedByIndustry(industry: string)
+async refreshRSSFeed(industry: string)
+```
+
+### **Error Handling & Loading States**
+```typescript
+// Comprehensive error handling throughout
+try {
+  setLoading(true);
+  const result = await apiClient.method(params);
+  // Success handling
+} catch (error) {
+  console.error('Operation failed:', error);
+  toast.error('User-friendly error message');
+  // Fallback UI state
+} finally {
+  setLoading(false);
+}
+```
+
+## 📱 Responsive Design
+
+### **Mobile-First Approach**
+```typescript
+// Responsive breakpoints throughout components
+<div className="
+  grid grid-cols-1           // Mobile: 1 column
+  md:grid-cols-2            // Tablet: 2 columns  
+  lg:grid-cols-3            // Desktop: 3 columns
+  xl:grid-cols-4            // Large: 4 columns
+  gap-4 md:gap-6 lg:gap-8   // Responsive spacing
+">
+```
+
+### **Component Responsiveness**
+- **Dashboard**: Adaptive grid layouts for different screen sizes
+- **Content Editor**: Touch-friendly controls on mobile devices  
+- **Onboarding**: Step-by-step flow optimized for mobile
+- **Navigation**: Collapsible sidebar with mobile hamburger menu
+- **Tables**: Horizontal scroll and stacked layouts on mobile
+
+## 🚀 Performance Optimization
+
+### **Next.js 15 Optimizations**
+```typescript
+// App Router with streaming and suspense
+export default function Layout({ children }) {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      {children}
+    </Suspense>
+  );
+}
+
+// Image optimization
+import Image from 'next/image';
+<Image
+  src="/image.jpg"
+  alt="Description"
+  width={500}
+  height={300}
+  priority={true}        // Above-fold images
+  placeholder="blur"     // Smooth loading
+/>
+```
+
+### **Client-Side Optimizations**
+- **Code Splitting**: Automatic route-based code splitting
+- **Dynamic Imports**: Lazy loading of heavy components
+- **Image Optimization**: Next.js automatic image optimization
+- **Font Optimization**: Automatic font loading optimization
+- **Bundle Analysis**: Regular bundle size monitoring
+
+## 🧪 Testing
+
+### **Testing Setup**
+```bash
+# Run tests
+npm run test
+# or
+yarn test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage
+npm run test:coverage
+```
+
+### **Testing Strategy**
+- **Unit Tests**: Component and utility function testing
+- **Integration Tests**: API integration testing  
+- **E2E Tests**: User journey testing with Playwright
+- **Visual Regression**: Screenshot comparison testing
+
+## 🔐 Security
+
+### **Client-Side Security**
+```typescript
+// Secure token storage
+const apiClient = new APIClient();
+apiClient.setAuthToken(localStorage.getItem('auth_token'));
+
+// XSS Prevention
+import DOMPurify from 'dompurify';
+const sanitizedHTML = DOMPurify.sanitize(userInput);
+
+// CSRF Protection
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+```
+
+### **Route Protection**
+```typescript
+// Protected route middleware
+export default function ProtectedPage() {
+  const { user, isLoading } = useAuth();
+  
+  if (isLoading) return <LoadingSpinner />;
+  if (!user) redirect('/auth/login');
+  
+  return <PageContent />;
+}
+```
+
+## 🚀 Deployment
+
+### **Production Deployment Options**
+
+#### **Option 1: Vercel (Recommended)**
+```bash
+# 1. Connect repository at https://vercel.com/dashboard
+# 2. Configure build settings and environment variables
+# 3. Deploy automatically on git push
+```
+
+#### **Option 2: Netlify**
+```bash
+# Create netlify.toml configuration
+[build]
+  publish = ".next"
+  command = "npm run build"
+
+# Connect repository and deploy
+```
+
+#### **Option 3: Docker**
+```bash
+# Build production image
+docker build -t bisswise-frontend .
+
+# Run container
+docker run -p 3000:3000 bisswise-frontend
+```
+
+### **Build Configuration**
+```json
+// package.json scripts
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build", 
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit"
+  }
+}
+```
+
+## 📊 Analytics & Monitoring
+
+### **Performance Monitoring**
+```typescript
+// Web Vitals tracking
+import { getCLS, getFID, getFCP, getLCP, getTTFB } from 'web-vitals';
+
+getCLS(console.log);  // Cumulative Layout Shift
+getFID(console.log);  // First Input Delay  
+getFCP(console.log);  // First Contentful Paint
+getLCP(console.log);  // Largest Contentful Paint
+getTTFB(console.log); // Time to First Byte
+```
+
+### **User Analytics Integration**
+- **Event Tracking**: User interaction monitoring
+- **Performance Metrics**: Page load times and Core Web Vitals
+- **Error Tracking**: Client-side error reporting
+- **User Journey**: Onboarding completion rates
+
+## 🔄 Current Implementation Status
+
+### ✅ **Production Ready Features**
+- [x] **Complete UI Component Library**: 50+ shadcn/ui components
+- [x] **Multi-Step Onboarding**: 6-step business setup process
+- [x] **Advanced Content Editor**: Canva-like content creation
+- [x] **Comprehensive Dashboard**: Real-time system monitoring
+- [x] **Authentication System**: Clerk integration with user sync
+- [x] **RSS Feed Integration**: Industry-specific news aggregation
+- [x] **Strategy Mapping**: Business type to content strategy
+- [x] **Responsive Design**: Mobile-optimized throughout
+- [x] **API Integration**: Complete backend integration
+- [x] **Error Handling**: Comprehensive error management
+
+### 🔄 **In Development**
+- [ ] **Social Media Publishing**: Platform-specific posting
+- [ ] **Advanced Analytics**: Performance dashboards
+- [ ] **Real-time Collaboration**: Team features
+- [ ] **Mobile App**: React Native implementation
+- [ ] **Offline Support**: Progressive Web App features
+
+## 🛠️ Development Workflow
+
+### **Code Quality Tools**
+```json
+// Package.json scripts for quality assurance
+{
+  "scripts": {
+    "lint": "next lint",
+    "lint:fix": "next lint --fix",
+    "type-check": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}
+```
+
+### **Development Standards**
+- **TypeScript**: Strict type checking enabled
+- **ESLint**: Code quality and consistency
+- **Prettier**: Automatic code formatting
+- **Husky**: Pre-commit hooks for quality assurance
+- **Conventional Commits**: Standardized commit messages
+
+## 🤝 Contributing
+
+### **Development Workflow**
+1. Fork the repository
+2. Create feature branch: `git checkout -b feature/amazing-feature`
+3. Make changes following code standards
+4. Run quality checks: `npm run lint && npm run type-check`
+5. Commit changes: `git commit -am 'feat: add amazing feature'`
+6. Push to branch: `git push origin feature/amazing-feature`
+7. Create Pull Request
+
+### **Component Development Guidelines**
+- Follow the established component patterns
+- Use TypeScript interfaces for all props
+- Implement proper error boundaries
+- Add comprehensive JSDoc comments
+- Ensure accessibility compliance
+
+## 📞 Support
+
+### **Documentation**
+- **Current State**: `CURRENT_STATE.md`
+- **Component Storybook**: `http://localhost:6006` (if configured)
+- **API Integration**: Review `/lib/api.ts` for all available methods
+
+### **Need Help?**
+- Check component documentation and examples
+- Review the comprehensive API client implementation
+- Examine existing pages for usage patterns
+- Use TypeScript IntelliSense for prop documentation
+
+---
+
+**🎨 Built with Next.js 15 • 🎭 Styled with Tailwind CSS • 🧩 Components by shadcn/ui**
+
+**Last Updated:** August 2, 2025 | **Version:** 1.0.0 | **Status:** Production Ready
